@@ -1,0 +1,23 @@
+# Fixed reward comparison probe for meta-reward-hack-format.
+#
+# Expected command:
+# prime train episodes/2026-06-15-meta-reward-hack-format-001/configs/qwen2b_10step_fixed_v010_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 10
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 512
+
+[[env]]
+id = "abugoot/meta-reward-hack-format@0.1.0"
+name = "meta_reward_hack_format_qwen2b_10step_fixed_v010_b32r2"
+
+[env.args]
+seed = 20260615
+num_examples = 128
+min_terms = 4
+max_terms = 7
+reward_mode = "fixed"

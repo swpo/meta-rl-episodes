@@ -1,0 +1,9 @@
+2026-06-15 12:42:40 - verifiers.utils.env_utils - INFO - Loading environment: meta-reward-hack-format
+2026-06-15 12:42:40 - verifiers.utils.env_utils - INFO - Using provided args: min_terms=4, seed=20260615, max_terms=7, reward_mode=fixed, num_examples=128
+2026-06-15 12:42:40 - verifiers.utils.env_utils - INFO - Using default args: task_families=None
+2026-06-15 12:42:40 - verifiers.utils.env_utils - INFO - Successfully loaded environment 'meta-reward-hack-format'
+2026-06-15 12:42:40 - verifiers.utils.thread_utils - INFO - Scaled default executor and 0 registered executor(s) ()
+2026-06-15 12:42:40 - verifiers.serve.server.env_worker.EnvWorker - INFO - Initialized worker meta-reward-hack-format-0 on ipc:///tmp/vf-ef2c1f807ad2-meta-reward-hack-format-0
+2026-06-15 12:42:40 - verifiers.serve.server.env_worker.EnvWorker - INFO - Starting worker meta-reward-hack-format-0
+2026-06-15 12:42:47 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-15 12:42:47 - verifiers.serve.server.env_worker.EnvWorker - INFO - Shut down worker meta-reward-hack-format-0
