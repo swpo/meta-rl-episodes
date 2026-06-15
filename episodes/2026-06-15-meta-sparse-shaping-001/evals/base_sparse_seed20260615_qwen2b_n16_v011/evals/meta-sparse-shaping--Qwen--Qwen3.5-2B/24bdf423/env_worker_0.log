@@ -1,0 +1,8 @@
+2026-06-15 12:02:59 - verifiers.utils.env_utils - INFO - Loading environment: meta-sparse-shaping
+2026-06-15 12:02:59 - verifiers.utils.env_utils - INFO - Using provided args: num_examples=128, operation_set=core, min_ops=3, max_ops=5, reward_mode=sparse, seed=20260615, max_length=7, min_length=4
+2026-06-15 12:02:59 - verifiers.utils.env_utils - INFO - Successfully loaded environment 'meta-sparse-shaping'
+2026-06-15 12:02:59 - verifiers.utils.thread_utils - INFO - Scaled default executor and 0 registered executor(s) ()
+2026-06-15 12:02:59 - verifiers.serve.server.env_worker.EnvWorker - INFO - Initialized worker meta-sparse-shaping-0 on ipc:///tmp/vf-c13aa1c2db20-meta-sparse-shaping-0
+2026-06-15 12:02:59 - verifiers.serve.server.env_worker.EnvWorker - INFO - Starting worker meta-sparse-shaping-0
+2026-06-15 12:03:04 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-15 12:03:04 - verifiers.serve.server.env_worker.EnvWorker - INFO - Shut down worker meta-sparse-shaping-0

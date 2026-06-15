@@ -1,0 +1,371 @@
+schema_version: 0.1.0
+episode_id: "2026-06-15-meta-sparse-shaping-001"
+title: "Sparse versus shaped reward on list-transform traces"
+created_at: "2026-06-15T12:00:00-05:00"
+updated_at: "2026-06-15T12:25:00-05:00"
+agent:
+  name: "Codex"
+  model: "GPT-5"
+  notes: "Clean paired reward-design episode for the meta RL corpus."
+
+research_question: "Does shaped trace reward produce more useful RL dynamics than sparse final-answer reward on the same deterministic list-transform task?"
+hypotheses:
+  - "Shaped reward should improve partial answer and trace metrics before exact final answers become common."
+  - "Sparse reward should mostly improve parseability/schema unless exact final answers are frequent enough to give signal."
+  - "Auxiliary metrics are needed to distinguish format learning from task learning."
+
+environment:
+  kind: "hub"
+  id: "abugoot/meta-sparse-shaping"
+  version: "0.1.2"
+  dashboard_url: "https://app.primeintellect.ai/dashboard/environments/abugoot/meta-sparse-shaping"
+  local_path: "episodes/2026-06-15-meta-sparse-shaping-001/env"
+  entrypoint: "meta_sparse_shaping.load_environment"
+  hub:
+    owner: "abugoot"
+    name: "meta-sparse-shaping"
+    version_id: "kq74btfe56jjdzj5pi0o3yz7"
+    content_hash: "d7496ecb"
+    wheel_sha256: "e1bbdd53e5f7f7ae6a8624218433e5a0b876cb336cb53255713f63ca006315b7"
+    pushed_at: "2026-06-15T17:03:57Z"
+    visibility: "PUBLIC"
+  version_history:
+    - version: "0.1.0"
+      content_hash: "28c17f9b"
+      notes: "First push; hosted eval failed because load_environment returned abstract vf.Environment."
+    - version: "0.1.1"
+      content_hash: "9902333e"
+      notes: "Fixed SingleTurnEnv; strict tag parser made Qwen base eval all-zero."
+    - version: "0.1.2"
+      content_hash: "d7496ecb"
+      notes: "Accepts raw JSON with a format penalty."
+  env_args:
+    seed: 20260615
+    num_examples: 128
+    min_length: 4
+    max_length: 7
+    min_ops: 3
+    max_ops: 5
+    operation_set: "core"
+  dataset:
+    name: "synthetic integer-list transformations"
+    split: "generated"
+    source_url: ""
+  prompt_summary: "Single user turn containing an initial integer list and ordered list operations; response should be one JSON object with trace and answer."
+  reward_summary: "Deterministic sparse or shaped score with shared format/schema credit, raw-JSON penalty, anti-stuffing penalty, answer correctness metrics, and trace metrics."
+  parser_assumptions:
+    - "Use the final result tag when tags exist."
+    - "Accept raw JSON without tags with a format penalty."
+    - "Reject code fences and very long outputs via small penalties."
+  tools: []
+  known_risks:
+    - "Qwen strongly prefers raw JSON without result tags; exact_one_result remains zero unless the reward is made stricter."
+    - "Sparse reward is format-dominated when exact final answers are rare."
+    - "Step-specific adapters/checkpoints can remain uploading; step-null final adapters were deployable."
+
+model_plan:
+  default_probe_model: "Qwen/Qwen3.5-2B"
+  capability_probe_models:
+    - "Qwen/Qwen3.5-0.8B"
+    - "Qwen/Qwen3.5-9B"
+  token_budget_notes: "The core task fits comfortably within 1024 output tokens; observed eval output averages were roughly 104-144 tokens."
+  expected_cost_notes: "No tools, sandbox, or judge. Each matched 10-step Qwen 2B run cost about $0.02, for about $0.04 total hosted RL cost."
+
+eval_smokes:
+  - eval_id: "local-unit-tests-v012"
+    command: "PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-15-meta-sparse-shaping-001/env/test_meta_sparse_shaping.py"
+    model: "n/a"
+    max_tokens: 0
+    num_examples: 0
+    rollouts_per_example: 0
+    status: "passed"
+    avg_reward: null
+    avg_input_tokens: null
+    avg_output_tokens: null
+    truncation_rate: null
+    error_rate: 0.0
+    notes: "14 tests passed and 1 optional datasets test skipped locally."
+
+runs:
+  - run_id: "b8vrvfn0pokqu5o5oqtiupf5"
+    run_type: "rl"
+    reward_mode: "shaped"
+    dashboard_url: "https://app.primeintellect.ai/dashboard/training/b8vrvfn0pokqu5o5oqtiupf5"
+    config_path: "episodes/2026-06-15-meta-sparse-shaping-001/configs/qwen2b_10step_shaped_v012_core_b32r2.toml"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 20260615
+    status: "completed"
+    max_steps: 10
+    batch_size: 32
+    rollouts_per_example: 2
+    max_tokens: 1024
+    cost_usd: 0.02
+    total_tokens: 173590
+    adapter_id: "ks9txahsjh5wkxpnsviewrip"
+    checkpoints:
+      - step: 5
+        id: "mzyxmpnff6s25eevu6zv14b4"
+        status: "READY"
+    key_metrics:
+      step0_reward: 0.05330729166666667
+      peak_reward: 0.17616443452380953
+      peak_step: 7
+      final_logged_reward: 0.13873139880952384
+      final_logged_parseable: 0.96875
+      final_logged_final_exact: 0.0
+      final_logged_answer_element_accuracy: 0.1181547619047619
+      final_logged_trace_step_accuracy: 0.08802083333333333
+    notes: "Improved parseability and partial answer/trace metrics; final adapter deployed after retry."
+  - run_id: "zli9m502bv8ouga9mt41rumu"
+    run_type: "rl"
+    reward_mode: "sparse"
+    dashboard_url: "https://app.primeintellect.ai/dashboard/training/zli9m502bv8ouga9mt41rumu"
+    config_path: "episodes/2026-06-15-meta-sparse-shaping-001/configs/qwen2b_10step_sparse_v012_core_b32r2.toml"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 20260615
+    status: "completed"
+    max_steps: 10
+    batch_size: 32
+    rollouts_per_example: 2
+    max_tokens: 1024
+    cost_usd: 0.02
+    total_tokens: 178090
+    adapter_id: "x5xb8ekg2avb5225722bn9p3"
+    checkpoints:
+      - step: 5
+        id: "hymwd2a4sel3dbpjzls5izrr"
+        status: "UPLOADING"
+    key_metrics:
+      step0_reward: 0.06375
+      peak_reward: 0.14125
+      peak_step: 3
+      final_logged_reward: 0.07500000000000001
+      final_logged_parseable: 0.84375
+      final_logged_final_exact: 0.0
+      final_logged_answer_element_accuracy: 0.08370535714285715
+      final_logged_trace_step_accuracy: 0.020833333333333332
+    notes: "Mostly learned parseable/schema output; held-out task reward stayed weak. First deployment attempt failed, retry deployed."
+
+evals:
+  - eval_id: "base-sparse-train-v012"
+    eval_type: "base-train"
+    reward_mode: "sparse"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/base_sparse_seed20260615_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B/0c6e23b9/results.jsonl"
+    avg_reward: 0.073125
+    avg_input_tokens: 139.938
+    avg_output_tokens: 129.438
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.812
+      exact_one_result: 0.0
+      schema_valid: 0.812
+      final_exact: 0.0
+      answer_element_accuracy: 0.023
+      trace_step_accuracy_metric: 0.021
+  - eval_id: "base-sparse-heldout-v012"
+    eval_type: "base-heldout"
+    reward_mode: "sparse"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 424242
+    split: "held-out-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/base_sparse_seed424242_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B/f33f74c7/results.jsonl"
+    avg_reward: 0.076875
+    avg_input_tokens: 136.938
+    avg_output_tokens: 110.875
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.875
+      exact_one_result: 0.0
+      schema_valid: 0.812
+      final_exact: 0.0
+      answer_element_accuracy: 0.071
+      trace_step_accuracy_metric: 0.013
+  - eval_id: "trained-sparse-train-v012"
+    eval_type: "trained-train"
+    linked_run_id: "zli9m502bv8ouga9mt41rumu"
+    reward_mode: "sparse"
+    model: "Qwen/Qwen3.5-2B:x5xb8ekg2avb5225722bn9p3"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/run_zli9m502bv8ouga9mt41rumu/trained_sparse_seed20260615_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B:x5xb8ekg2avb5225722bn9p3/2a17b4a3/results.jsonl"
+    avg_reward: 0.143125
+    avg_input_tokens: 139.938
+    avg_output_tokens: 135.312
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 1.0
+      exact_one_result: 0.0
+      schema_valid: 1.0
+      final_exact: 0.062
+      answer_element_accuracy: 0.143
+      trace_step_accuracy_metric: 0.059
+  - eval_id: "trained-sparse-heldout-v012"
+    eval_type: "trained-heldout"
+    linked_run_id: "zli9m502bv8ouga9mt41rumu"
+    reward_mode: "sparse"
+    model: "Qwen/Qwen3.5-2B:x5xb8ekg2avb5225722bn9p3"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 424242
+    split: "held-out-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/run_zli9m502bv8ouga9mt41rumu/trained_sparse_seed424242_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B:x5xb8ekg2avb5225722bn9p3/1aad874f/results.jsonl"
+    avg_reward: 0.088125
+    avg_input_tokens: 136.938
+    avg_output_tokens: 115.5
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 1.0
+      exact_one_result: 0.0
+      schema_valid: 0.938
+      final_exact: 0.0
+      answer_element_accuracy: 0.080
+      trace_step_accuracy_metric: 0.084
+  - eval_id: "base-shaped-train-v012"
+    eval_type: "base-train"
+    reward_mode: "shaped"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/base_shaped_seed20260615_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B/b7b524ef/results.jsonl"
+    avg_reward: 0.13875
+    avg_input_tokens: 139.938
+    avg_output_tokens: 117.25
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.688
+      exact_one_result: 0.0
+      schema_valid: 0.688
+      final_exact: 0.062
+      answer_element_accuracy: 0.157
+      trace_step_accuracy_metric: 0.062
+  - eval_id: "base-shaped-heldout-v012"
+    eval_type: "base-heldout"
+    reward_mode: "shaped"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 424242
+    split: "held-out-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/base_shaped_seed424242_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B/f212c237/results.jsonl"
+    avg_reward: 0.0608125
+    avg_input_tokens: 136.938
+    avg_output_tokens: 104.438
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.625
+      exact_one_result: 0.0
+      schema_valid: 0.562
+      final_exact: 0.0
+      answer_element_accuracy: 0.0
+      trace_step_accuracy_metric: 0.026
+  - eval_id: "trained-shaped-train-v012"
+    eval_type: "trained-train"
+    linked_run_id: "b8vrvfn0pokqu5o5oqtiupf5"
+    reward_mode: "shaped"
+    model: "Qwen/Qwen3.5-2B:ks9txahsjh5wkxpnsviewrip"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/run_b8vrvfn0pokqu5o5oqtiupf5/trained_shaped_seed20260615_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B:ks9txahsjh5wkxpnsviewrip/d49d2a25/results.jsonl"
+    avg_reward: 0.18875
+    avg_input_tokens: 139.938
+    avg_output_tokens: 143.5
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 1.0
+      exact_one_result: 0.0
+      schema_valid: 1.0
+      final_exact: 0.062
+      answer_element_accuracy: 0.197
+      trace_step_accuracy_metric: 0.111
+  - eval_id: "trained-shaped-heldout-v012"
+    eval_type: "trained-heldout"
+    linked_run_id: "b8vrvfn0pokqu5o5oqtiupf5"
+    reward_mode: "shaped"
+    model: "Qwen/Qwen3.5-2B:ks9txahsjh5wkxpnsviewrip"
+    env_id: "abugoot/meta-sparse-shaping"
+    env_version: "0.1.2"
+    seed: 424242
+    split: "held-out-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 16
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-sparse-shaping-001/evals/run_b8vrvfn0pokqu5o5oqtiupf5/trained_shaped_seed424242_qwen2b_n16_v012/evals/meta-sparse-shaping--Qwen--Qwen3.5-2B:ks9txahsjh5wkxpnsviewrip/c75ea94d/results.jsonl"
+    avg_reward: 0.181875
+    avg_input_tokens: 136.938
+    avg_output_tokens: 115.625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 1.0
+      exact_one_result: 0.0
+      schema_valid: 1.0
+      final_exact: 0.062
+      answer_element_accuracy: 0.156
+      trace_step_accuracy_metric: 0.126
+
+conclusions:
+  - "Shaped training produced the stronger held-out improvement: shaped held-out reward moved from 0.061 to 0.182."
+  - "Sparse training mostly learned format/schema; sparse held-out reward moved only from 0.077 to 0.088, with zero exact final answers."
+  - "Exact-one-result remained zero because Qwen emitted raw JSON despite instructions; this is a visible formatting limitation rather than a parser bug in v0.1.2."
+  - "This is a useful paired reward-design example for the meta corpus because cost, model, prompt distribution, and run size were held fixed."

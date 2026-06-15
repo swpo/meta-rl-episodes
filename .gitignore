@@ -2,6 +2,7 @@
 outputs/
 episodes/**/env/dist/
 episodes/**/env/.prime/
+episodes/**/env/.pytest_cache/
 
 # Python/editor noise.
 __pycache__/

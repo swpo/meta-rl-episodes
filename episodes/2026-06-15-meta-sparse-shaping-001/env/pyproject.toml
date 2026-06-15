@@ -1,0 +1,18 @@
+[project]
+name = "meta-sparse-shaping"
+version = "0.1.2"
+tags = ["reward-shaping", "sparse-reward", "synthetic", "list-transform"]
+license = "Apache-2.0"
+description = "A deterministic list-transformation environment for sparse-vs-shaped RL probes."
+readme = "README.md"
+dependencies = [
+    "verifiers>=0.1.9",
+    "datasets>=2.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+include = ["meta_sparse_shaping.py", "README.md"]

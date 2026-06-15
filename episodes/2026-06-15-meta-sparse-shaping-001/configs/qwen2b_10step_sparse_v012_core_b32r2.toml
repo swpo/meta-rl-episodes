@@ -1,0 +1,30 @@
+# Sparse-reward probe for meta-sparse-shaping.
+#
+# Paired with qwen2b_10step_shaped_v012_core_b32r2.toml on the same generated
+# examples. Sparse mode gives mostly terminal final-answer reward plus the same
+# format/schema credit used by shaped mode.
+#
+# Expected command:
+# prime train episodes/2026-06-15-meta-sparse-shaping-001/configs/qwen2b_10step_sparse_v012_core_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 10
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 1024
+
+[[env]]
+id = "abugoot/meta-sparse-shaping@0.1.2"
+name = "meta_sparse_shaping_qwen2b_10step_sparse_v012_core_b32r2"
+
+[env.args]
+seed = 20260615
+num_examples = 128
+min_length = 4
+max_length = 7
+min_ops = 3
+max_ops = 5
+operation_set = "core"
+reward_mode = "sparse"

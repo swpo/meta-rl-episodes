@@ -1,0 +1,6 @@
+2026-06-15 12:19:59 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - Initializing ZMQEnvServer to serve meta-sparse-shaping (env_args={'seed': 20260615, 'num_examples': 128, 'min_length': 4, 'max_length': 7, 'min_ops': 3, 'max_ops': 5, 'operation_set': 'core', 'reward_mode': 'sparse'}, extra_env_kwargs={'concurrency': 4}, num_workers=1)
+2026-06-15 12:19:59 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer started on tcp://127.0.0.1:63987
+2026-06-15 12:19:59 - verifiers.serve.server.env_router.EnvRouter - INFO - Started worker (id=0, name=meta-sparse-shaping-0, address=ipc:///tmp/vf-575cf02df758-meta-sparse-shaping-0, pid=84823)
+2026-06-15 12:20:05 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-15 12:20:06 - verifiers.serve.server.env_router.EnvRouter - INFO - Router shut down
+2026-06-15 12:20:06 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer shut down
