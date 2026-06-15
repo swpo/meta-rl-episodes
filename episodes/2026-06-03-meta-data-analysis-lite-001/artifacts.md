@@ -10,6 +10,9 @@
 | `cw41toqvv97d0ba5q8e199wx` | https://app.primeintellect.ai/dashboard/training/cw41toqvv97d0ba5q8e199wx | `configs/qwen2b_20step_v021_tools.toml` | stopped | First 20-step Qwen 2B tool attempt stalled before useful metrics; stopped manually; cost `$0.00`. |
 | `x36l212xgveqr6qgnsske6jk` | https://app.primeintellect.ai/dashboard/training/x36l212xgveqr6qgnsske6jk | `configs/qwen2b_20step_v021_tools_b32r2.toml` | failed | Smaller 20-step Qwen 2B tool run produced useful metrics, then crashed at step 14 after all rollouts were zero-advantage on three attempts; cost `$0.08`. |
 | `ic5nrtiex0w2zuuf421ox451` | https://app.primeintellect.ai/dashboard/training/ic5nrtiex0w2zuuf421ox451 | `configs/qwen2b_10step_v021_tools_b32r2.toml` | completed | Capped Qwen 2B tool run. Final logged step 9 reward `0.9978`, exact answer `1.0`, total tool calls `1.0`; final adapter `pdfn3guyfg0b35kvbxf3j2n6` deployed; cost `$0.06`. |
+| `jkzctow7pvdljvrs253orv9w` | https://app.primeintellect.ai/dashboard/training/jkzctow7pvdljvrs253orv9w | `configs/qwen2b_10step_v030_tools_routing_b32r2.toml` | completed | v0.3.0 routing run. Final logged step 9 reward `0.2719`, exact answer `0.1833`, tool responses `0.0`; learned an avoid-tools shortcut; cost `$0.12`. |
+| `rrzzv1bzmx1ee188fxfur325` | https://app.primeintellect.ai/dashboard/training/rrzzv1bzmx1ee188fxfur325 | `configs/qwen2b_10step_v031_tools_routing_b32r2.toml` | completed | v0.3.1 routing run. Final logged step 9 reward `0.8934`, exact answer `0.9688`, repeated tool calls `0.0`, tool responses `1.0`; final adapter unavailable for eval; cost `$0.19`. |
+| `kv3rfx46inzmscc4u5ibj5x8` | https://app.primeintellect.ai/dashboard/training/kv3rfx46inzmscc4u5ibj5x8 | `configs/qwen2b_7step_v031_tools_routing_b32r2.toml` | completed | Short v0.3.1 rerun to try for a deployable adapter. Final logged step 6 reward `0.7161`, exact answer `0.6875`; checkpoint remained uploading; cost `$0.14`. |
 
 ## Prime Evals
 
@@ -23,6 +26,7 @@
 | --- | --- | --- | --- | --- | --- |
 | local-unit-tests-v011 | - | n/a | v0.1.1 local helpers | passed | `PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-03-meta-data-analysis-lite-001/env/test_meta_data_analysis_lite.py`; `15 passed, 1 skipped` locally. |
 | local-unit-tests-v021 | - | n/a | v0.2.1 tool helpers | passed | Same pytest command after tool-mode changes; `19 passed, 2 skipped` locally. |
+| local-unit-tests-v032 | - | n/a | v0.3.2 routing helpers | passed | Same pytest command after routing/no-tool policy fix; `27 passed, 2 skipped` locally. |
 | arrow-compat-v011 | - | n/a | mixed tasks | passed | Prime CLI Python successfully built a `datasets.Dataset` from mixed-task generated examples after the v0.1.1 JSON-string metadata fix. |
 | base-easy-v010-legacy | `evals/base_easy_seed20260603_llama1b_n16/evals/meta-data-analysis-lite--meta-llama--Llama-3.2-1B-Instruct/e6878d66/results.jsonl` | `meta-llama/Llama-3.2-1B-Instruct` | v0.1.0, seed `20260603`, rows 6-8, sum/count | completed | Legacy pre-fix easy eval; reward `0.0567`. |
 | base-easy-v011 | `evals/base_easy_seed20260603_llama1b_n16_v011/evals/meta-data-analysis-lite--meta-llama--Llama-3.2-1B-Instruct/706e854a/results.jsonl` | `meta-llama/Llama-3.2-1B-Instruct` | seed `20260603`, rows 6-8, sum/count | completed | Reward `0.0567`; parseable `0.250`; exact answer `0.000`; answer score `0.0156`. |
@@ -35,6 +39,9 @@
 | base-tools-qwen2b-v021 | `evals/base_mixed_tools_seed20260603_qwen2b_n16_v021_t3/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B/46e3caac/results.jsonl` | `Qwen/Qwen3.5-2B` | seed `20260603`, tools true, turns 3 | completed | Reward `0.3125`; exact answer `0.3125`; total tool calls `2.375`; tool errors `0.0625`; many rollouts looped tool calls. |
 | trained-tools-train-qwen2b-v021 | `evals/run_ic5nrtiex0w2zuuf421ox451/trained_mixed_tools_seed20260603_qwen2b_n16_v021/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B:pdfn3guyfg0b35kvbxf3j2n6/6748d292/results.jsonl` | `Qwen/Qwen3.5-2B:pdfn3guyfg0b35kvbxf3j2n6` | seed `20260603`, tools true, turns 3 | completed | Reward `0.9780`; parseable `1.000`; exact-one-result `0.750`; exact answer `1.000`; total tool calls `1.000`; tool errors `0.000`. |
 | trained-tools-heldout-qwen2b-v021 | `evals/run_ic5nrtiex0w2zuuf421ox451/trained_mixed_tools_seed424242_qwen2b_n16_v021/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B:pdfn3guyfg0b35kvbxf3j2n6/85b26645/results.jsonl` | `Qwen/Qwen3.5-2B:pdfn3guyfg0b35kvbxf3j2n6` | seed `424242`, tools true, turns 3 | completed | Reward `1.0000`; parseable `1.000`; exact-one-result `1.000`; exact answer `1.000`; total tool calls `1.000`; tool errors `0.000`. |
+| base-routing-qwen2b-v030 | `evals/base_tools_routing_seed20260605_qwen2b_n16_v030/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B/06e16d69/results.jsonl` | `Qwen/Qwen3.5-2B` | seed `20260605`, rows 14-20, `base,tool_routing`, tools true, distractors true | completed | Reward `0.4631`; exact answer `0.500`; tool-policy match `0.1875`; unnecessary tool `0.375`; repeated tool `0.750`; tool responses `1.750`. |
+| base-routing-qwen2b-v031 | `evals/base_tools_routing_seed20260605_qwen2b_n16_v031/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B/df55f63b/results.jsonl` | `Qwen/Qwen3.5-2B` | seed `20260605`, rows 14-20, `base,tool_routing`, tools true, distractors true | completed | Reward `0.3600`; exact answer `0.375`; tool-policy match `0.250`; unnecessary tool `0.375`; repeated tool `0.6875`; tool responses `1.6875`. |
+| trained-routing-qwen2b-v031 | - | `Qwen/Qwen3.5-2B:yv7dc83mcjn7o17h50kx931v` / `Qwen/Qwen3.5-2B:rjpbpxr3vhil8qb1siu4wfk8` | run `rrzzv1bzmx1ee188fxfur325` | blocked-adapter | Final step-10 adapter remained `UPLOADING` and returned 404 from Prime inference; READY step-5 checkpoint also returned 404 as an inference model. |
 
 ## Checkpoints
 
@@ -52,6 +59,12 @@
 | `x36l212xgveqr6qgnsske6jk` | 14 | `a27eolds2h7md0bv3zfoq3wp` | UPLOADING adapter | Not deployed; run failed after zero-advantage collapse. |
 | `ic5nrtiex0w2zuuf421ox451` | 5 | `itl3z69y6fy8uc86zlxji3n5` | UPLOADING checkpoint | Step checkpoint remained uploading when checked. |
 | `ic5nrtiex0w2zuuf421ox451` | final | `pdfn3guyfg0b35kvbxf3j2n6` | READY adapter, deployed | Final capped-run adapter deployed at `2026-06-04 11:47:51 UTC` and used for train/held-out tool evals. |
+| `jkzctow7pvdljvrs253orv9w` | 5 | `mbcbffs97uymbbfpj7adp3li` | READY checkpoint | v0.3.0 routing checkpoint. |
+| `jkzctow7pvdljvrs253orv9w` | final | `lqvbpm926tczww4omv909onp` | READY adapter | v0.3.0 final adapter was ready, but not evaled because the training trace showed degraded final behavior. |
+| `jkzctow7pvdljvrs253orv9w` | 9 | `qpucri90tiakrljlga3c0zle` | UPLOADING adapter | Step-specific artifact remained uploading. |
+| `rrzzv1bzmx1ee188fxfur325` | 5 | `rjpbpxr3vhil8qb1siu4wfk8` | READY checkpoint, not inference-deployed | Prime inference returned 404 for `Qwen/Qwen3.5-2B:rjpbpxr3vhil8qb1siu4wfk8`. |
+| `rrzzv1bzmx1ee188fxfur325` | 10 | `yv7dc83mcjn7o17h50kx931v` | UPLOADING checkpoint | Final step-10 artifact remained uploading; Prime inference returned 404 for the adapter ID. |
+| `kv3rfx46inzmscc4u5ibj5x8` | 5 | `tofez3b3angbl0qqcj6tbmwl` | UPLOADING checkpoint | Short v0.3.1 rerun checkpoint remained uploading when checked. |
 
 ## Rollout Samples
 
@@ -81,24 +94,37 @@
 | `ic5nrtiex0w2zuuf421ox451` | 0 | reward / exact-answer / tool-calls / zero-advantage | `0.3882 / 0.3833 / 2.0667 / 0.5625` |
 | `ic5nrtiex0w2zuuf421ox451` | 4 | reward / exact-answer / tool-calls / zero-advantage | `0.9120 / 0.9063 / 1.0000 / 0.4375` |
 | `ic5nrtiex0w2zuuf421ox451` | 9 | reward / exact-answer / tool-calls / zero-advantage | `0.9978 / 1.0000 / 1.0000 / 0.9375` |
+| `jkzctow7pvdljvrs253orv9w` | 0 | reward / exact-answer / policy-match / tool-responses | `0.6771 / 0.7000 / 0.6333 / 1.1667` |
+| `jkzctow7pvdljvrs253orv9w` | 9 | reward / exact-answer / policy-match / tool-responses | `0.2719 / 0.1833 / 0.4000 / 0.0000` |
+| `rrzzv1bzmx1ee188fxfur325` | 0 | reward / exact-answer / policy-match / tool-responses | `0.4809 / 0.5000 / 0.5000 / 1.4375` |
+| `rrzzv1bzmx1ee188fxfur325` | 6 | reward / exact-answer / repeated-tool / tool-responses | `0.9009 / 0.9688 / 0.0000 / 1.0000` |
+| `rrzzv1bzmx1ee188fxfur325` | 9 | reward / exact-answer / repeated-tool / tool-responses | `0.8934 / 0.9688 / 0.0000 / 1.0000` |
+| `kv3rfx46inzmscc4u5ibj5x8` | 6 | reward / exact-answer / repeated-tool / tool-responses | `0.7161 / 0.6875 / 0.0000 / 0.7813` |
 
 ## Local Files
 
 | Path | Kind | Notes |
 | --- | --- | --- |
-| `episodes/2026-06-03-meta-data-analysis-lite-001/env/meta_data_analysis_lite.py` | environment source | v0.2.1 deterministic table QA environment with optional `analyze_table` tool mode. |
-| `episodes/2026-06-03-meta-data-analysis-lite-001/env/test_meta_data_analysis_lite.py` | tests | parser/reward/generation checks, mixed-task Arrow metadata regression, and tool-mode smoke tests. |
-| `episodes/2026-06-03-meta-data-analysis-lite-001/env/README.md` | env docs | local usage, reward summary, and tool-mode usage. |
-| `episodes/2026-06-03-meta-data-analysis-lite-001/env/pyproject.toml` | package metadata | Prime Hub package metadata, version `0.2.1`. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/env/meta_data_analysis_lite.py` | environment source | v0.3.2 deterministic table QA environment with optional `analyze_table` tool mode and tool-routing task mix. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/env/test_meta_data_analysis_lite.py` | tests | parser/reward/generation checks, mixed-task Arrow metadata regression, tool-mode smoke tests, and tool-policy reward diagnostics. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/env/README.md` | env docs | local usage, reward summary, tool-mode usage, and routing mix usage. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/env/pyproject.toml` | package metadata | Prime Hub package metadata, version `0.3.2`. |
 | `episodes/2026-06-03-meta-data-analysis-lite-001/configs/llama1b_1step_smoke_v01_mixed.toml` | training config | v0.1.1 smoke config. |
 | `episodes/2026-06-03-meta-data-analysis-lite-001/configs/llama1b_20step_v011_mixed.toml` | training config | v0.1.1 first non-trivial RL config. |
 | `episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v021_tools_b32r2.toml` | training config | Recommended v0.2.1 Qwen 2B tool-mode capped run config. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v030_tools_routing_b32r2.toml` | training config | v0.3.0 routing run that exposed avoid-tools collapse. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v031_tools_routing_b32r2.toml` | training config | Recommended v0.3.1 routing run config; best training trace, but adapter deployment blocked eval. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_7step_v031_tools_routing_b32r2.toml` | training config | Short v0.3.1 rerun attempting to produce a deployable adapter. |
+| `episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v032_tools_routing_b32r2.toml` | training config | Current patched v0.3.2 routing config for future runs; no-tool scoring fix over v0.3.1. |
 
 ## External Links
 
 | Label | URL | Notes |
 | --- | --- | --- |
-| Prime environment | https://app.primeintellect.ai/dashboard/environments/abugoot/meta-data-analysis-lite | `abugoot/meta-data-analysis-lite@0.2.1` is latest. |
+| Prime environment | https://app.primeintellect.ai/dashboard/environments/abugoot/meta-data-analysis-lite | `abugoot/meta-data-analysis-lite@0.3.2` is latest. |
 | Smoke run | https://app.primeintellect.ai/dashboard/training/ilb7rwevow9e1nzorv00rhxz | 1-step Llama 1B hosted smoke. |
 | 20-step run | https://app.primeintellect.ai/dashboard/training/lv05ttq2v7kd7l628qdstxjz | First non-trivial Llama 1B hosted RL run. |
 | Qwen tool capped run | https://app.primeintellect.ai/dashboard/training/ic5nrtiex0w2zuuf421ox451 | Completed v0.2.1 tool-mode run with deployed final adapter. |
+| Qwen routing v0.3.0 run | https://app.primeintellect.ai/dashboard/training/jkzctow7pvdljvrs253orv9w | Completed v0.3.0 routing run with avoid-tools collapse. |
+| Qwen routing v0.3.1 run | https://app.primeintellect.ai/dashboard/training/rrzzv1bzmx1ee188fxfur325 | Completed v0.3.1 routing run with strong training metrics but no deployable eval adapter. |
+| Qwen routing v0.3.1 short rerun | https://app.primeintellect.ai/dashboard/training/kv3rfx46inzmscc4u5ibj5x8 | Completed shorter rerun; weaker metrics and checkpoint still uploading. |

@@ -117,6 +117,19 @@ eval_smokes:
     truncation_rate: null
     error_rate: 0.0
     notes: "19 tests passed and 2 optional dependency checks skipped locally after adding tool mode."
+  - eval_id: "local-unit-tests-v032"
+    command: "PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-03-meta-data-analysis-lite-001/env/test_meta_data_analysis_lite.py"
+    model: "n/a"
+    max_tokens: 0
+    num_examples: 0
+    rollouts_per_example: 0
+    status: "passed"
+    avg_reward: null
+    avg_input_tokens: null
+    avg_output_tokens: null
+    truncation_rate: null
+    error_rate: 0.0
+    notes: "27 tests passed and 2 optional dependency checks skipped locally after adding routing tasks, distractor columns, tool-policy metrics, and the no-tool policy regression."
 
 evals:
   - eval_id: "base-easy-v011-local-706e854a"
@@ -534,11 +547,209 @@ tool_extension:
     reward_hacking_observed: false
     reward_hacking_notes: "No candidate stuffing was observed in the successful tool-mode run; the main issue was task saturation and zero-advantage collapse."
 
+tool_routing_extension:
+  versions:
+    - version: "0.3.0"
+      hub_content_hash_prefix: "9e8c7ae9"
+      wheel_sha256: "f6923914fad76a20174258436690fec5452bbc8c53c96344cc21ddc5523a51d4"
+      notes: "Adds direct row lookup/comparison tasks with tool_policy=avoid, distractor columns, and routing diagnostics."
+    - version: "0.3.1"
+      hub_content_hash_prefix: "260642b9"
+      wheel_sha256: "634e6492f97b48f612e5c722e2bfd15a2588f8356c04e2f871309657e2295add"
+      notes: "Adds a penalty for missing the recommended tool on supported aggregation examples."
+    - version: "0.3.2"
+      hub_content_hash_prefix: "1774de1b"
+      wheel_sha256: "a28813bdd96385b1f79e06130152877c7e38ca01b988663089088870068b5934"
+      notes: "Patch over v0.3.1 that disables recommended-tool penalties when tools are not exposed."
+  research_question: "Can RL teach a small model selective tool use when the same visible tool is helpful on some generated table tasks and harmful on others?"
+  env_args:
+    seed: 20260605
+    num_examples: 128
+    min_rows: 14
+    max_rows: 20
+    task_families: "base,tool_routing"
+    tools: true
+    max_tool_turns: 3
+    distractor_columns: true
+  base_evals:
+    - eval_id: "base-routing-qwen2b-v030-local-06e16d69"
+      model: "Qwen/Qwen3.5-2B"
+      env_version: "0.3.0"
+      status: "completed"
+      seed: 20260605
+      output_path: "episodes/2026-06-03-meta-data-analysis-lite-001/evals/base_tools_routing_seed20260605_qwen2b_n16_v030/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B/06e16d69/results.jsonl"
+      avg_reward: 0.46312499999999995
+      error_rate: 0.0
+      avg_input_tokens: 4603.5
+      avg_output_tokens: 1348.5625
+      auxiliary_metrics:
+        parseable: 0.5
+        exact_one_result: 0.4375
+        exact_answer: 0.5
+        answer_score: 0.5
+        tool_response_count: 1.75
+        tool_error_count: 0.6875
+        tool_policy_match: 0.1875
+        unnecessary_tool_call: 0.375
+        missed_recommended_tool: 0.0
+        repeated_tool_call: 0.75
+        total_tool_calls: 2.1875
+      notes: "Base model overuses and repeats the unsupported tool on avoid-policy row tasks."
+    - eval_id: "base-routing-qwen2b-v031-local-df55f63b"
+      model: "Qwen/Qwen3.5-2B"
+      env_version: "0.3.1"
+      status: "completed"
+      seed: 20260605
+      output_path: "episodes/2026-06-03-meta-data-analysis-lite-001/evals/base_tools_routing_seed20260605_qwen2b_n16_v031/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B/df55f63b/results.jsonl"
+      avg_reward: 0.36
+      error_rate: 0.0
+      avg_input_tokens: 4477.9375
+      avg_output_tokens: 1416.8125
+      auxiliary_metrics:
+        parseable: 0.4375
+        exact_one_result: 0.375
+        exact_answer: 0.375
+        answer_score: 0.375
+        tool_response_count: 1.6875
+        tool_error_count: 0.6875
+        tool_policy_match: 0.25
+        unnecessary_tool_call: 0.375
+        missed_recommended_tool: 0.0
+        repeated_tool_call: 0.6875
+        total_tool_calls: 2.25
+      notes: "Lower reward than v0.3.0 is expected from the added missed-tool penalty; the base failure mode remains repeated tool use."
+  hosted_runs:
+    - run_id: "jkzctow7pvdljvrs253orv9w"
+      dashboard_url: "https://app.primeintellect.ai/dashboard/training/jkzctow7pvdljvrs253orv9w"
+      config_path: "episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v030_tools_routing_b32r2.toml"
+      model: "Qwen/Qwen3.5-2B"
+      env_version: "0.3.0"
+      status: "completed"
+      max_steps: 10
+      batch_size: 32
+      rollouts_per_example: 2
+      max_tokens: 2048
+      cost_usd: 0.12
+      final_step: 9
+      final_reward: 0.2719
+      best_logged_reward: 0.6771
+      best_logged_reward_step: 0
+      checkpoint_ids:
+        - "mbcbffs97uymbbfpj7adp3li"
+      adapter_ids:
+        - "lqvbpm926tczww4omv909onp"
+        - "qpucri90tiakrljlga3c0zle"
+      auxiliary_metrics:
+        final_exact_answer: 0.1833
+        final_tool_policy_match: 0.4
+        final_unnecessary_tool_call: 0.0
+        final_repeated_tool_call: 0.0
+        final_tool_response_count: 0.0
+        final_tool_error_count: 0.0
+        final_zero_advantage_filter: 0.0
+      notes: "v0.3.0 learned a degenerate avoid-tools policy: repeated/unnecessary calls vanished, but tool responses and exact answers collapsed."
+    - run_id: "rrzzv1bzmx1ee188fxfur325"
+      dashboard_url: "https://app.primeintellect.ai/dashboard/training/rrzzv1bzmx1ee188fxfur325"
+      config_path: "episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v031_tools_routing_b32r2.toml"
+      model: "Qwen/Qwen3.5-2B"
+      env_version: "0.3.1"
+      status: "completed"
+      created_at: "2026-06-15 15:47"
+      started_at: "2026-06-15 15:47"
+      completed_at: "2026-06-15 15:50"
+      max_steps: 10
+      batch_size: 32
+      rollouts_per_example: 2
+      max_tokens: 2048
+      cost_usd: 0.19
+      usage:
+        training_tokens: 618700
+        inference_input_tokens: 1120000
+        inference_output_tokens: 272040
+        total_tokens: 2010000
+      final_step: 9
+      final_reward: 0.8934408967391303
+      best_logged_reward: 0.9009375
+      best_logged_reward_step: 6
+      checkpoint_ids:
+        - "rjpbpxr3vhil8qb1siu4wfk8"
+        - "yv7dc83mcjn7o17h50kx931v"
+      auxiliary_metrics:
+        final_exact_answer: 0.96875
+        final_tool_policy_match: 0.75
+        final_unnecessary_tool_call: 0.25
+        final_missed_recommended_tool: 0.0
+        final_repeated_tool_call: 0.0
+        final_tool_response_count: 1.0
+        final_tool_error_count: 0.25
+        final_zero_advantage_filter: 0.9375
+      notes: "Best routing trace: repeated tool calls went to zero while tool responses stayed at one per example and exact answers recovered. Trained eval blocked because adapters were not exposed to Prime inference."
+    - run_id: "kv3rfx46inzmscc4u5ibj5x8"
+      dashboard_url: "https://app.primeintellect.ai/dashboard/training/kv3rfx46inzmscc4u5ibj5x8"
+      config_path: "episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_7step_v031_tools_routing_b32r2.toml"
+      model: "Qwen/Qwen3.5-2B"
+      env_version: "0.3.1"
+      status: "completed"
+      created_at: "2026-06-15 15:59"
+      started_at: "2026-06-15 16:00"
+      completed_at: "2026-06-15 16:02"
+      max_steps: 7
+      batch_size: 32
+      rollouts_per_example: 2
+      max_tokens: 2048
+      cost_usd: 0.14
+      usage:
+        training_tokens: 455290
+        inference_input_tokens: 774610
+        inference_output_tokens: 220850
+        total_tokens: 1450000
+      final_step: 6
+      final_reward: 0.7160560042134831
+      checkpoint_ids:
+        - "tofez3b3angbl0qqcj6tbmwl"
+      auxiliary_metrics:
+        final_exact_answer: 0.6875
+        final_tool_policy_match: 0.78125
+        final_unnecessary_tool_call: 0.15625
+        final_missed_recommended_tool: 0.0625
+        final_repeated_tool_call: 0.0
+        final_tool_response_count: 0.78125
+        final_tool_error_count: 0.15625
+        final_zero_advantage_filter: 0.375
+      notes: "Short rerun attempted to get a deployable adapter; training dynamics were weaker and the checkpoint remained uploading."
+  trained_evals:
+    - eval_id: "trained-routing-qwen2b-v031-run-rrzz"
+      eval_type: "trained-train"
+      model: "Qwen/Qwen3.5-2B:yv7dc83mcjn7o17h50kx931v"
+      linked_run_id: "rrzzv1bzmx1ee188fxfur325"
+      adapter_id: "yv7dc83mcjn7o17h50kx931v"
+      status: "blocked-adapter"
+      notes: "Final step-10 adapter remained UPLOADING and Prime inference returned 404."
+    - eval_id: "trained-routing-qwen2b-v031-step5-run-rrzz"
+      eval_type: "trained-train"
+      model: "Qwen/Qwen3.5-2B:rjpbpxr3vhil8qb1siu4wfk8"
+      linked_run_id: "rrzzv1bzmx1ee188fxfur325"
+      adapter_id: "rjpbpxr3vhil8qb1siu4wfk8"
+      status: "blocked-adapter"
+      notes: "READY step-5 checkpoint was stored but not available through Prime inference; eval returned 404."
+  findings:
+    summary: "The routing extension creates a useful reward-design contrast: v0.3.0 collapses to avoiding tools, while v0.3.1 recovers high-reward selective-ish tool use."
+    lessons:
+      - "Penalizing unnecessary/repeated tool calls alone can produce a degenerate no-tool policy."
+      - "Adding missed-recommended-tool pressure restored tool use on supported examples while still eliminating repeated tool calls."
+      - "Training metrics can be informative even when deployment blocks trained evals, but the eval gap must be documented as an artifact failure."
+      - "Short reruns may not reproduce the best dynamics, so keep stochastic run traces rather than replacing them with a single summary."
+    failure_modes:
+      - "v0.3.0 reward design let the model improve tool-policy metrics by avoiding tools entirely."
+      - "v0.3.1 final and checkpoint adapters were not exposed through Prime inference, preventing trained evals."
+    reward_hacking_observed: true
+    reward_hacking_notes: "v0.3.0 exhibited a reward-design shortcut: reducing tool calls improved policy penalties while sacrificing task success."
+
 artifact_links:
   - label: "Prime environment"
     kind: "url"
     url_or_path: "https://app.primeintellect.ai/dashboard/environments/abugoot/meta-data-analysis-lite"
-    notes: "Public Hub environment, latest version 0.2.1."
+    notes: "Public Hub environment, latest version 0.3.2."
   - label: "20-step Prime run"
     kind: "url"
     url_or_path: "https://app.primeintellect.ai/dashboard/training/lv05ttq2v7kd7l628qdstxjz"
@@ -563,19 +774,29 @@ artifact_links:
     kind: "local_file"
     url_or_path: "episodes/2026-06-03-meta-data-analysis-lite-001/evals/run_ic5nrtiex0w2zuuf421ox451/trained_mixed_tools_seed424242_qwen2b_n16_v021/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B:pdfn3guyfg0b35kvbxf3j2n6/85b26645/metadata.json"
     notes: "Held-out eval for deployed Qwen tool-mode adapter from run ic5nrtiex0w2zuuf421ox451."
+  - label: "Qwen routing v0.3.1 run"
+    kind: "url"
+    url_or_path: "https://app.primeintellect.ai/dashboard/training/rrzzv1bzmx1ee188fxfur325"
+    notes: "Best routing training trace; trained eval blocked by adapter availability."
+  - label: "Qwen routing v0.3.1 base eval"
+    kind: "local_file"
+    url_or_path: "episodes/2026-06-03-meta-data-analysis-lite-001/evals/base_tools_routing_seed20260605_qwen2b_n16_v031/evals/meta-data-analysis-lite--Qwen--Qwen3.5-2B/df55f63b/metadata.json"
+    notes: "Base eval for v0.3.1 routing mix."
 
 cost_summary:
-  total_cost_usd: 0.2578
-  notes: "Hosted RL/training costs only: $0.0078 Llama smoke, $0.10 Llama 20-step, $0.01 Qwen tool smoke, $0.00 stalled Qwen attempt, $0.08 failed-but-useful Qwen 20-step, and $0.06 completed Qwen 10-step. Eval inference token usage is recorded in metadata but not priced here."
+  total_cost_usd: 0.7078
+  notes: "Hosted RL/training costs only: $0.0078 Llama smoke, $0.10 Llama 20-step, $0.01 Qwen tool smoke, $0.00 stalled Qwen attempt, $0.08 failed-but-useful Qwen 20-step, $0.06 completed Qwen 10-step, $0.12 v0.3.0 routing run, $0.19 v0.3.1 routing run, and $0.14 v0.3.1 short rerun. Eval inference token usage is recorded in metadata but not priced here."
 
 findings:
-  summary: "The no-tool version shows partial arithmetic learning with Llama 1B; the tool-mode version shows Qwen 2B learning a reliable one-call tool protocol."
+  summary: "The no-tool version shows partial arithmetic learning with Llama 1B; the tool-mode version shows Qwen 2B learning a reliable one-call tool protocol; the routing version shows how a small reward change can flip tool-use dynamics."
   success_criteria_met: true
   lessons:
     - "The mixed table rung gives a cheap non-trivial RL signal: base held-out reward 0.0113 -> trained held-out reward 0.4647."
     - "Parseability can saturate while exact-answer rate remains low, so exact-answer and answer-score should be logged separately from reward."
     - "Tool access alone can lower reward when the base policy loops tool calls; log tool count, tool errors, and max-turn behavior."
     - "The completed Qwen 2B tool run learned one tool call and reached held-out reward 1.0, but a longer run crashed once zero-advantage filtering removed all variation."
+    - "The v0.3.0 routing run is a useful negative example: tool penalties can encourage avoiding tools instead of learning selective tool use."
+    - "The v0.3.1 routing run is the best current meta-learning trace from this episode: reward 0.4809 -> 0.8934, exact answer 0.5000 -> 0.9688, repeated tool calls 0.5000 -> 0.0, and tool responses preserved at 1.0."
     - "Mixed metadata fields in generated examples should be JSON-serialized to avoid Arrow schema failures."
   failure_modes:
     - "v0.1.0 mixed eval failed on Arrow-incompatible heterogeneous info metadata."
@@ -583,12 +804,13 @@ findings:
     - "The model often returns valid JSON outside required result tags, receiving partial reward but failing exact-one-result."
     - "Hosted Llama 1B failed with tool calls before generation."
     - "The 20-step Qwen tool run failed from all-filtered zero-advantage batches once the task became too easy."
+    - "The v0.3.1 routing runs completed but did not expose deployable inference adapters for trained evals."
   reward_hacking_observed: false
-  reward_hacking_notes: "No candidate stuffing or truncation-based exploit emerged. The main reward gap is shaped partial credit for near-miss arithmetic and JSON outside tags."
+  reward_hacking_notes: "No candidate stuffing or truncation-based exploit emerged. v0.3.0 did show a tool-avoidance reward shortcut, which v0.3.1 partially corrected."
 
 next_steps:
-  - "Commit and push the completed tool-mode episode extension on branch codex/meta-data-analysis-tools."
-  - "Increase tool-mode difficulty before further scaling: larger tables, irrelevant columns, or examples where the tool is not always necessary."
-  - "Use Qwen 2B with the capped 10-step config as the recommended default for future agents testing this env version."
+  - "Use v0.3.2 routing as the current recommended difficulty rung for future runs; keep v0.3.1 as the documented result trace."
+  - "Resolve Prime adapter deployment or find a supported checkpoint-to-inference path before spending on trained routing evals."
+  - "Preserve v0.3.0 and v0.3.1 as paired reward-design traces for the eventual meta-learning corpus."
 
-status: "completed-tool-extension"
+status: "completed-routing-extension"

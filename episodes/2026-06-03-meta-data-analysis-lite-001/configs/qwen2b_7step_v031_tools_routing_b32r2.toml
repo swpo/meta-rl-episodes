@@ -1,0 +1,31 @@
+# Short v0.3.1 tool-routing rerun for meta-data-analysis-lite.
+#
+# The first 10-step v0.3.1 run produced good late training metrics but its
+# final step-10 adapter remained unavailable for Prime inference evals. This
+# 7-step rerun targets the already-improved region while keeping the artifact
+# smaller and cheaper.
+#
+# Expected command:
+# prime train episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_7step_v031_tools_routing_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 7
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 2048
+
+[[env]]
+id = "abugoot/meta-data-analysis-lite@0.3.1"
+name = "meta_data_analysis_lite_qwen2b_7step_v031_tools_routing_b32r2"
+
+[env.args]
+seed = 20260605
+num_examples = 128
+min_rows = 14
+max_rows = 20
+task_families = "base,tool_routing"
+tools = true
+max_tool_turns = 3
+distractor_columns = true

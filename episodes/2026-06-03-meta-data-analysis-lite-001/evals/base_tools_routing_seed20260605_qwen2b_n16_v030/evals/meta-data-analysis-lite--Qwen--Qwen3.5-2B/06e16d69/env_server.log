@@ -1,0 +1,12 @@
+2026-06-05 14:46:00 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - Initializing ZMQEnvServer to serve meta-data-analysis-lite (env_args={'seed': 20260605, 'num_examples': 128, 'min_rows': 14, 'max_rows': 20, 'task_families': 'base,tool_routing', 'tools': True, 'max_tool_turns': 3, 'distractor_columns': True}, extra_env_kwargs={'concurrency': 4}, num_workers=1)
+2026-06-05 14:46:00 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer started on tcp://127.0.0.1:57582
+2026-06-05 14:46:00 - verifiers.serve.server.env_router.EnvRouter - INFO - Started worker (id=0, name=meta-data-analysis-lite-0, address=ipc:///tmp/vf-96720f0247e7-meta-data-analysis-lite-0, pid=41409)
+2026-06-05 14:46:10 - verifiers.serve.server.env_router.EnvRouter - INFO - Active tasks: 0 (W0: ?)
+  Server | Lag: min=0ms mean=2ms median=2ms p90=2ms p99=2ms max=2ms (n=98)
+  W0     | no stats yet
+2026-06-05 14:46:20 - verifiers.serve.server.env_router.EnvRouter - INFO - Active tasks: 4 (W0: 4)
+  Server | Lag: min=0ms mean=2ms median=2ms p90=2ms p99=2ms max=2ms (n=197)
+  W0     | Lag: min=0ms mean=3ms median=2ms p90=2ms p99=9ms max=144ms (n=96)
+2026-06-05 14:46:27 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-05 14:46:28 - verifiers.serve.server.env_router.EnvRouter - INFO - Router shut down
+2026-06-05 14:46:28 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer shut down

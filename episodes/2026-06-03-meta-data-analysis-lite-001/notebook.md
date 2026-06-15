@@ -49,6 +49,7 @@ Task families:
 | v0.1-mixed | 8-12 | all families | first non-trivial RL probe |
 | v0.1-hard | 14-20 | all families | push smallest model toward failure |
 | v0.2-tool | 8-12 | same generator with deterministic tool path | test tool benefit/coherence |
+| v0.3-routing | 14-20 | base aggregations + direct row tasks | test selective tool use |
 
 ## Local And Hub Checks
 
@@ -62,6 +63,9 @@ Result:
 
 - `15 passed, 1 skipped` locally for v0.1.1.
 - `19 passed, 2 skipped` locally for v0.2.1 after adding tool mode.
+- `27 passed, 2 skipped` locally for v0.3.2 after adding the routing mix,
+  distractor columns, tool-policy reward diagnostics, and a no-tool policy
+  regression check.
 - The skipped tests are optional compatibility checks for dependencies not
   present in the local Python environment.
 - The same Arrow compatibility check passed under the Prime CLI Python runtime.
@@ -81,6 +85,15 @@ Hub integration:
 - v0.2.1 pushed successfully as `abugoot/meta-data-analysis-lite@0.2.1`;
   content hash prefix `fd2e9aec`, wheel SHA
   `81674c42cb183d2ee5c70a7fbc26b06f35a94a272f51e5b1ceacb8ba1f70f600`.
+- v0.3.0 pushed successfully as `abugoot/meta-data-analysis-lite@0.3.0`;
+  content hash prefix `9e8c7ae9`, wheel SHA
+  `f6923914fad76a20174258436690fec5452bbc8c53c96344cc21ddc5523a51d4`.
+- v0.3.1 pushed successfully as `abugoot/meta-data-analysis-lite@0.3.1`;
+  content hash prefix `260642b9`, wheel SHA
+  `634e6492f97b48f612e5c722e2bfd15a2588f8356c04e2f871309657e2295add`.
+- v0.3.2 pushed successfully as `abugoot/meta-data-analysis-lite@0.3.2`;
+  content hash prefix `1774de1b`, wheel SHA
+  `a28813bdd96385b1f79e06130152877c7e38ca01b988663089088870068b5934`.
 
 ## Eval Matrix
 
@@ -243,11 +256,104 @@ seed. This is a useful meta-learning case because the decisive metrics are not
 just reward and exact answer; `total_tool_calls`, `tool_error_count`,
 `exact_one_result`, and zero-advantage filtering explain the training dynamics.
 
+## Tool-Routing Extension
+
+Version `0.3.0` makes the tool task less saturated by mixing two policies:
+
+- `tool_policy="recommended"` for base aggregation tasks supported by
+  `analyze_table`.
+- `tool_policy="avoid"` for direct row lookup/comparison tasks where the tool is
+  intentionally unsupported.
+
+Version `0.3.1` adds a penalty for skipping the recommended tool. This was added
+after v0.3.0 learned a degenerate avoid-tools behavior: unnecessary/repeated
+tool calls vanished, but exact-answer performance collapsed. Version `0.3.2`
+is a no-tool scoring patch over v0.3.1; it keeps tool-enabled routing behavior
+the same while avoiding missed-tool penalties when tools are disabled.
+
+### Routing Base Evals
+
+Both evals use Qwen 2B, 16 examples, 1 rollout/example, temperature `0.7`,
+`max_tokens=2048`, rows 14-20, `task_families="base,tool_routing"`,
+`tools=true`, `max_tool_turns=3`, and `distractor_columns=true`.
+
+| Eval | Env | Reward | Exact Answer | Tool Policy Match | Tool Responses | Tool Errors | Unnecessary Tool | Repeated Tool | Output Tokens | Notes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| base-routing-v030 | `0.3.0` | `0.4631` | `0.500` | `0.188` | `1.750` | `0.688` | `0.375` | `0.750` | `1348.6` | Base model overuses/loops tools on unsupported row tasks. |
+| base-routing-v031 | `0.3.1` | `0.3600` | `0.375` | `0.250` | `1.688` | `0.688` | `0.375` | `0.688` | `1416.8` | Lower reward reflects the added missed-tool penalty; behavior is still the same routing failure mode. |
+
+### Routing Runs
+
+| Run | Env | Model | Steps | Batch / Rollouts | Status | Cost | Reward Read | Notes |
+| --- | --- | --- | ---: | --- | --- | ---: | --- | --- |
+| `jkzctow7pvdljvrs253orv9w` | `0.3.0` | Qwen 2B | 10 | 32 / 2 | completed | `$0.12` | step 0 `0.6771`, step 9 `0.2719` | Learned to avoid repeated/unnecessary tool calls by mostly avoiding tools; exact answer fell to `0.183`. |
+| `rrzzv1bzmx1ee188fxfur325` | `0.3.1` | Qwen 2B | 10 | 32 / 2 | completed | `$0.19` | step 0 `0.4809`, step 9 `0.8934` | Strongest routing trace: repeated tool calls went to `0`, exact answer reached `0.969`, and tool responses stayed at `1.0`. Final adapter stayed unavailable for eval. |
+| `kv3rfx46inzmscc4u5ibj5x8` | `0.3.1` | Qwen 2B | 7 | 32 / 2 | completed | `$0.14` | step 0 `0.5035`, step 6 `0.7161` | Short rerun attempted to get a deployable adapter; dynamics were weaker and checkpoint upload still did not expose an inference model. |
+
+v0.3.0 10-step routing metrics:
+
+| Step | Reward | Exact Answer | Tool Policy Match | Unnecessary Tool | Repeated Tool | Tool Responses | Tool Errors | Zero Advantage | Total Tokens |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | `0.6771` | `0.7000` | `0.6333` | `0.1000` | `0.3333` | `1.1667` | `0.2333` | `0.1875` | `62,817` |
+| 3 | `0.5530` | `0.5625` | `0.4688` | `0.0313` | `0.1563` | `0.4063` | `0.0313` | `0.2500` | `262,526` |
+| 5 | `0.3056` | `0.3750` | `0.4063` | `0.0313` | `0.0000` | `0.0938` | `0.0313` | `0.0000` | `411,386` |
+| 9 | `0.2719` | `0.1833` | `0.4000` | `0.0000` | `0.0000` | `0.0000` | `0.0000` | `0.0000` | `824,350` |
+
+v0.3.1 10-step routing metrics:
+
+| Step | Reward | Exact Answer | Tool Policy Match | Unnecessary Tool | Missed Tool | Repeated Tool | Tool Responses | Tool Errors | Zero Advantage | Total Tokens |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | `0.4809` | `0.5000` | `0.5000` | `0.0000` | `0.0000` | `0.5000` | `1.4375` | `0.3438` | `0.3750` | `0` |
+| 1 | `0.5031` | `0.5313` | `0.4375` | `0.2500` | `0.0000` | `0.5313` | `1.4688` | `0.5313` | `0.1250` | `70,729` |
+| 2 | `0.3232` | `0.3438` | `0.2188` | `0.3438` | `0.0000` | `0.7500` | `1.7813` | `0.8750` | `0.3125` | `142,690` |
+| 3 | `0.6701` | `0.7500` | `0.6250` | `0.2500` | `0.0000` | `0.2500` | `1.1250` | `0.5000` | `0.6250` | `226,443` |
+| 4 | `0.7909` | `0.8750` | `0.6563` | `0.2813` | `0.0625` | `0.0000` | `0.6563` | `0.2813` | `0.5000` | `290,050` |
+| 5 | `0.8192` | `0.8750` | `0.7188` | `0.2500` | `0.0313` | `0.0000` | `0.8438` | `0.2500` | `0.6250` | `341,140` |
+| 6 | `0.9009` | `0.9688` | `0.6875` | `0.3125` | `0.0000` | `0.0000` | `1.0000` | `0.3125` | `0.9375` | `395,068` |
+| 7 | `0.7928` | `0.8438` | `0.7500` | `0.2500` | `0.0000` | `0.0000` | `1.0000` | `0.2500` | `0.9375` | `451,522` |
+| 8 | `0.8666` | `0.9688` | `0.5000` | `0.5000` | `0.0000` | `0.0000` | `1.0000` | `0.5000` | `0.9375` | `507,052` |
+| 9 | `0.8934` | `0.9688` | `0.7500` | `0.2500` | `0.0000` | `0.0000` | `1.0000` | `0.2500` | `0.9375` | `562,195` |
+
+v0.3.1 7-step rerun metrics:
+
+| Step | Reward | Exact Answer | Tool Policy Match | Unnecessary Tool | Missed Tool | Repeated Tool | Tool Responses | Tool Errors | Zero Advantage | Total Tokens |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | `0.5035` | `0.5313` | `0.5938` | `0.1875` | `0.0000` | `0.3438` | `1.2813` | `0.3750` | `0.2500` | `0` |
+| 1 | `0.5633` | `0.5938` | `0.5000` | `0.1250` | `0.0000` | `0.4688` | `1.4063` | `0.2188` | `0.2500` | `63,876` |
+| 2 | `0.4277` | `0.4688` | `0.2188` | `0.3438` | `0.0313` | `0.6875` | `1.5938` | `0.7188` | `0.4375` | `134,818` |
+| 3 | `0.4207` | `0.4375` | `0.3125` | `0.2188` | `0.2813` | `0.2500` | `0.9688` | `0.3750` | `0.4375` | `210,144` |
+| 4 | `0.4974` | `0.5000` | `0.7813` | `0.0313` | `0.1875` | `0.0000` | `0.4688` | `0.0625` | `0.3750` | `275,988` |
+| 5 | `0.4931` | `0.5625` | `0.7188` | `0.1250` | `0.1563` | `0.0000` | `0.4063` | `0.1250` | `0.2500` | `333,379` |
+| 6 | `0.7161` | `0.6875` | `0.7813` | `0.1563` | `0.0625` | `0.0000` | `0.7813` | `0.1563` | `0.3750` | `396,704` |
+
+### Routing Eval Blocker
+
+No trained routing eval completed. The v0.3.1 10-step final adapter
+`yv7dc83mcjn7o17h50kx931v` remained `UPLOADING` and Prime inference returned
+404 for `Qwen/Qwen3.5-2B:yv7dc83mcjn7o17h50kx931v`. The READY step-5 checkpoint
+`rjpbpxr3vhil8qb1siu4wfk8` also returned 404 as an inference model. The 7-step
+rerun checkpoint `tofez3b3angbl0qqcj6tbmwl` also remained `UPLOADING`.
+
+### Routing Interpretation
+
+The v0.3.1 reward change created the most interesting trace in this episode.
+v0.3.0 showed an avoid-tools shortcut: policy metrics improved superficially
+while exact answers and tool responses collapsed. v0.3.1 corrected that
+direction by keeping pressure to use the tool on supported examples. The best
+run did not become perfectly selective, but it removed repeated tool calls while
+preserving one tool response per example and recovering high exact-answer rate.
+
+For meta-learning, this is more valuable than another solved tool task. It gives
+paired runs where a small reward-design change flips the training outcome from
+degenerate avoidance to mostly successful selective tool use.
+
 ## Next Steps
 
-1. Commit and push the v0.2.1 tool-mode extension on
-   `codex/meta-data-analysis-tools`.
-2. For this env, increase difficulty before more model scaling: larger tables,
-   hidden irrelevant columns, or tasks where the tool is sometimes unnecessary.
-3. For future tool envs, include tool-call count, tool errors, max-turn exits,
-   and zero-advantage filtering in the default metric schema.
+1. Treat v0.3.2 routing as the current recommended difficulty rung for future
+   runs; keep the v0.3.1 runs as the documented result traces.
+2. Before spending on larger models, resolve or work around Prime adapter
+   deployment so trained routing evals can be run.
+3. For future tool-routing envs, keep `tool_policy_match`,
+   `unnecessary_tool_call`, `missed_recommended_tool`, `repeated_tool_call`,
+   `tool_response_count`, and zero-advantage filtering in the default metric
+   schema.

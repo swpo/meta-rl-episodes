@@ -36,6 +36,22 @@ answer from the CSV text and exact generated question, then the model must still
 finish with one `<result>...</result>` answer. This is meant to test whether
 tool access improves computation without hurting final-answer coherence.
 
+Version 0.3.0 adds an explicit tool-routing mix. In addition to the base
+aggregation tasks, `task_families="base,tool_routing"` includes direct row
+lookups and row comparisons where `analyze_table` is intentionally unsupported.
+These examples are labeled with `tool_policy="avoid"` and receive a small
+penalty for unnecessary tool calls, while base aggregation examples are labeled
+`tool_policy="recommended"`. Optional distractor columns make the CSVs longer
+without changing the deterministic answer.
+
+Version 0.3.1 adds a reward penalty for missing the recommended tool on
+supported aggregation examples. This keeps the routing task from collapsing into
+an always-avoid-tools policy.
+
+Version 0.3.2 keeps the v0.3.1 routing behavior for tool-enabled runs, but makes
+the recommended-tool penalty inactive when tools are disabled. This preserves
+no-tool eval semantics for future ablations.
+
 ## Usage
 
 ```python
@@ -61,5 +77,21 @@ env = load_environment(
     max_rows=12,
     tools=True,
     max_tool_turns=3,
+)
+```
+
+Tool-routing mix:
+
+```python
+env = load_environment(
+    "meta-data-analysis-lite",
+    seed=20260603,
+    num_examples=128,
+    min_rows=14,
+    max_rows=20,
+    task_families="base,tool_routing",
+    tools=True,
+    max_tool_turns=3,
+    distractor_columns=True,
 )
 ```

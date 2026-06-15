@@ -1,7 +1,7 @@
 [project]
 name = "meta-data-analysis-lite"
-version = "0.2.1"
-tags = ["tabular", "data-analysis", "arithmetic", "synthetic", "tools"]
+version = "0.3.2"
+tags = ["tabular", "data-analysis", "arithmetic", "synthetic", "tools", "tool-routing"]
 license = "Apache-2.0"
 description = "A deterministic small-table arithmetic environment for cheap RL probes."
 readme = "README.md"

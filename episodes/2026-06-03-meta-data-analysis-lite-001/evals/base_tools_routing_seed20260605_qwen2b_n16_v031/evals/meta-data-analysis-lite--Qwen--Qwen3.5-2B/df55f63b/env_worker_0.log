@@ -1,0 +1,8 @@
+2026-06-15 10:45:34 - verifiers.utils.env_utils - INFO - Loading environment: meta-data-analysis-lite
+2026-06-15 10:45:34 - verifiers.utils.env_utils - INFO - Using provided args: tools=True, max_rows=20, max_tool_turns=3, num_examples=128, min_rows=14, task_families=base,tool_routing, distractor_columns=True, seed=20260605
+2026-06-15 10:45:34 - verifiers.utils.env_utils - INFO - Successfully loaded environment 'meta-data-analysis-lite'
+2026-06-15 10:45:34 - verifiers.utils.thread_utils - INFO - Scaled default executor and 0 registered executor(s) ()
+2026-06-15 10:45:34 - verifiers.serve.server.env_worker.EnvWorker - INFO - Initialized worker meta-data-analysis-lite-0 on ipc:///tmp/vf-8d6322984453-meta-data-analysis-lite-0
+2026-06-15 10:45:34 - verifiers.serve.server.env_worker.EnvWorker - INFO - Starting worker meta-data-analysis-lite-0
+2026-06-15 10:45:58 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-15 10:45:58 - verifiers.serve.server.env_worker.EnvWorker - INFO - Shut down worker meta-data-analysis-lite-0

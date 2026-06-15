@@ -29,6 +29,17 @@ TASK_FAMILIES = [
     "diff_product_revenue",
     "avg_unit_price_by_channel",
 ]
+TOOL_ROUTING_TASK_FAMILIES = [
+    "lookup_product_by_row",
+    "lookup_unit_price_by_row",
+    "compare_row_revenue_product",
+]
+ALL_TASK_FAMILIES = TASK_FAMILIES + TOOL_ROUTING_TASK_FAMILIES
+TASK_FAMILY_ALIASES = {
+    "base": TASK_FAMILIES,
+    "tool_routing": TOOL_ROUTING_TASK_FAMILIES,
+    "all": ALL_TASK_FAMILIES,
+}
 
 
 def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
@@ -39,15 +50,19 @@ def parse_task_families(task_families: str | list[str] | tuple[str, ...] | None)
     if task_families is None or task_families == "":
         return list(TASK_FAMILIES)
     if isinstance(task_families, str):
-        families = [item.strip() for item in task_families.split(",") if item.strip()]
+        requested = [item.strip() for item in task_families.split(",") if item.strip()]
     else:
-        families = [str(item).strip() for item in task_families if str(item).strip()]
-    unknown = sorted(set(families) - set(TASK_FAMILIES))
+        requested = [str(item).strip() for item in task_families if str(item).strip()]
+
+    families: list[str] = []
+    for family in requested:
+        families.extend(TASK_FAMILY_ALIASES.get(family, [family]))
+    unknown = sorted(set(families) - set(ALL_TASK_FAMILIES))
     if unknown:
         raise ValueError(f"unknown task families: {', '.join(unknown)}")
     if not families:
         raise ValueError("at least one task family is required")
-    return families
+    return list(dict.fromkeys(families))
 
 
 def make_rows(rng: random.Random, num_rows: int) -> list[dict[str, Any]]:
@@ -76,9 +91,22 @@ def make_rows(rng: random.Random, num_rows: int) -> list[dict[str, Any]]:
     return rows
 
 
+def add_distractor_columns(rows: list[dict[str, Any]], rng: random.Random) -> None:
+    warehouses = ["austin", "boise", "cleveland", "dayton", "elgin"]
+    priorities = ["low", "medium", "high"]
+    for row in rows:
+        row["warehouse"] = rng.choice(warehouses)
+        row["priority"] = rng.choice(priorities)
+        row["batch_score"] = rng.randint(10, 99)
+
+
 def table_csv(rows: list[dict[str, Any]]) -> str:
+    extra_columns: list[str] = []
+    if rows:
+        extra_columns = sorted(set(rows[0]) - set(CSV_COLUMNS))
+    fieldnames = CSV_COLUMNS + extra_columns
     buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=CSV_COLUMNS, lineterminator="\n")
+    writer = csv.DictWriter(buffer, fieldnames=fieldnames, lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
     return buffer.getvalue().strip()
@@ -323,6 +351,51 @@ def _question_for_family(
             },
         )
 
+    if family == "lookup_product_by_row":
+        row = rng.choice(rows)
+        return (
+            f"What is the product for row_id {row['row_id']}?",
+            {
+                "answer": row["product"],
+                "answer_type": "string",
+                "task_family": family,
+                "target": {"row_id": row["row_id"], "column": "product"},
+            },
+        )
+
+    if family == "lookup_unit_price_by_row":
+        row = rng.choice(rows)
+        return (
+            f"What is the unit_price for row_id {row['row_id']}?",
+            {
+                "answer": row["unit_price"],
+                "answer_type": "number",
+                "task_family": family,
+                "target": {"row_id": row["row_id"], "column": "unit_price"},
+            },
+        )
+
+    if family == "compare_row_revenue_product":
+        first, second = rng.sample(rows, 2)
+        winner = first if int(first["revenue"]) >= int(second["revenue"]) else second
+        return (
+            "Between row_id "
+            f"{first['row_id']} and row_id {second['row_id']}, which row has higher "
+            "revenue? Return the product for that row. If there is a tie, use the "
+            "first row_id mentioned.",
+            {
+                "answer": winner["product"],
+                "answer_type": "string",
+                "task_family": family,
+                "target": {
+                    "row_id_a": first["row_id"],
+                    "row_id_b": second["row_id"],
+                    "revenue_a": first["revenue"],
+                    "revenue_b": second["revenue"],
+                },
+            },
+        )
+
     raise ValueError(f"unknown task family: {family}")
 
 
@@ -334,6 +407,7 @@ def make_examples(
     max_rows: int = 12,
     task_families: str | list[str] | tuple[str, ...] | None = None,
     tools_enabled: bool = False,
+    distractor_columns: bool | str = False,
 ) -> list[dict[str, Any]]:
     if min_rows < 4:
         raise ValueError("min_rows must be at least 4")
@@ -341,23 +415,40 @@ def make_examples(
         raise ValueError("max_rows must be >= min_rows")
 
     families = parse_task_families(task_families)
+    include_distractors = _normalize_bool(distractor_columns)
     rng = random.Random(seed)
     examples: list[dict[str, Any]] = []
 
     for example_idx in range(num_examples):
         num_rows = rng.randint(min_rows, max_rows)
         rows = make_rows(rng, num_rows)
+        if include_distractors:
+            add_distractor_columns(rows, rng)
         family = rng.choice(families)
         question, answer_payload = _question_for_family(rows, family, rng)
+        if family in TASK_FAMILIES:
+            answer_payload.setdefault(
+                "tool_policy",
+                "recommended" if tools_enabled else "optional",
+            )
+            answer_payload.setdefault("tool_supported", tools_enabled)
+        else:
+            answer_payload.setdefault(
+                "tool_policy",
+                "avoid" if tools_enabled else "optional",
+            )
+            answer_payload.setdefault("tool_supported", False)
         placeholder = 0 if answer_payload["answer_type"] == "number" else "name"
         tool_instruction = ""
         if tools_enabled:
             tool_instruction = (
-                "You may call the analyze_table tool with the CSV text and the "
-                "exact question to compute the answer. Tool outputs are not final "
-                "answers. If you use the tool, call analyze_table at most once, "
-                "then immediately finish with one <result>...</result> tag using "
-                "the tool's answer field.\n"
+                "The analyze_table tool can compute aggregation questions about "
+                "totals, counts, maxima, averages, and product revenue differences. "
+                "It may return an error for direct row lookup or row-comparison "
+                "questions. Use the tool only when it is appropriate. Tool outputs "
+                "are not final answers. If you use the tool, call analyze_table at "
+                "most once, then immediately finish with one <result>...</result> "
+                "tag using the tool's answer field.\n"
             )
         prompt = (
             "Analyze the CSV table and answer the question exactly.\n"
@@ -387,6 +478,9 @@ def make_examples(
                     "task_family": answer_payload["task_family"],
                     "target_json": json.dumps(answer_payload["target"], sort_keys=True),
                     "tools_enabled": tools_enabled,
+                    "tool_policy": answer_payload["tool_policy"],
+                    "tool_supported": answer_payload["tool_supported"],
+                    "distractor_columns": include_distractors,
                 },
             }
         )
@@ -608,7 +702,23 @@ def score_completion(completion: Any, answer_or_state: Any) -> float:
     ]
     if not assistant_contents:
         return 0.0
-    return score_result_response(assistant_contents[-1], expected)
+    base_score = score_result_response(assistant_contents[-1], expected)
+    return _apply_tool_policy_adjustment(base_score, completion, expected)
+
+
+def _apply_tool_policy_adjustment(
+    score: float, completion: Any, expected: dict[str, Any]
+) -> float:
+    diagnostics = tool_policy_diagnostics(completion, expected)
+    penalty = 0.0
+    if diagnostics["missed_recommended_tool"]:
+        penalty += 0.16
+    if diagnostics["unnecessary_tool_call"]:
+        penalty += 0.08
+    tool_call_count = diagnostics["tool_call_count"]
+    if tool_call_count > 1:
+        penalty += min(0.12, 0.04 * (tool_call_count - 1.0))
+    return clamp(score - penalty)
 
 
 def answer_diagnostics(completion: Any, answer_or_state: Any) -> dict[str, float]:
@@ -691,6 +801,36 @@ def tool_response_diagnostics(completion: Any) -> dict[str, float]:
     }
 
 
+def tool_policy_diagnostics(completion: Any, answer_or_state: Any) -> dict[str, float]:
+    expected = _expected_from_answer_or_state(answer_or_state)
+    policy = str(expected.get("tool_policy", "optional")).strip().lower()
+    tool_count = tool_response_diagnostics(completion)["tool_response_count"]
+    used_tool = 1.0 if tool_count > 0 else 0.0
+    recommended = 1.0 if policy == "recommended" else 0.0
+    avoid = 1.0 if policy == "avoid" else 0.0
+    unnecessary = 1.0 if policy == "avoid" and tool_count > 0 else 0.0
+    missed = 1.0 if policy == "recommended" and tool_count == 0 else 0.0
+    repeated = 1.0 if tool_count > 1 else 0.0
+
+    if policy == "recommended":
+        match = 1.0 if tool_count == 1 else 0.0
+    elif policy == "avoid":
+        match = 1.0 if tool_count == 0 else 0.0
+    else:
+        match = 1.0
+
+    return {
+        "tool_call_count": tool_count,
+        "tool_policy_recommended": recommended,
+        "tool_policy_avoid": avoid,
+        "used_tool": used_tool,
+        "unnecessary_tool_call": unnecessary,
+        "missed_recommended_tool": missed,
+        "repeated_tool_call": repeated,
+        "tool_policy_match": match,
+    }
+
+
 def _message_role(message: Any) -> Any:
     if isinstance(message, dict):
         return message.get("role")
@@ -711,6 +851,7 @@ def load_environment(
     task_families: str | list[str] | tuple[str, ...] | None = None,
     tools: bool | str = False,
     max_tool_turns: int = 2,
+    distractor_columns: bool | str = False,
     **kwargs: Any,
 ):
     from datasets import Dataset
@@ -724,6 +865,7 @@ def load_environment(
         max_rows=max_rows,
         task_families=task_families,
         tools_enabled=tools_enabled,
+        distractor_columns=distractor_columns,
     )
 
     async def weighted_reward(completion, answer, **kwargs):
@@ -762,6 +904,27 @@ def load_environment(
     async def tool_error_count(completion, **kwargs):
         return tool_response_diagnostics(completion)["tool_error_count"]
 
+    async def tool_policy_recommended(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["tool_policy_recommended"]
+
+    async def tool_policy_avoid(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["tool_policy_avoid"]
+
+    async def used_tool(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["used_tool"]
+
+    async def unnecessary_tool_call(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["unnecessary_tool_call"]
+
+    async def missed_recommended_tool(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["missed_recommended_tool"]
+
+    async def repeated_tool_call(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["repeated_tool_call"]
+
+    async def tool_policy_match(completion, answer, **kwargs):
+        return tool_policy_diagnostics(completion, answer)["tool_policy_match"]
+
     dataset = Dataset.from_list(examples)
     rubric = vf.Rubric()
     rubric.add_reward_func(weighted_reward, weight=1.0)
@@ -776,6 +939,13 @@ def load_environment(
     rubric.add_metric(numeric_abs_error)
     rubric.add_metric(tool_response_count)
     rubric.add_metric(tool_error_count)
+    rubric.add_metric(tool_policy_recommended)
+    rubric.add_metric(tool_policy_avoid)
+    rubric.add_metric(used_tool)
+    rubric.add_metric(unnecessary_tool_call)
+    rubric.add_metric(missed_recommended_tool)
+    rubric.add_metric(repeated_tool_call)
+    rubric.add_metric(tool_policy_match)
     if tools_enabled:
         return vf.ToolEnv(
             dataset=dataset,

@@ -1,0 +1,30 @@
+# Capped v0.3.2 tool-routing run for meta-data-analysis-lite.
+#
+# v0.3.2 is a no-tool scoring patch over v0.3.1. For this tool-enabled routing
+# config, behavior should match the v0.3.1 run while keeping future no-tool
+# ablations sane.
+#
+# Expected command:
+# prime train episodes/2026-06-03-meta-data-analysis-lite-001/configs/qwen2b_10step_v032_tools_routing_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 10
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 2048
+
+[[env]]
+id = "abugoot/meta-data-analysis-lite@0.3.2"
+name = "meta_data_analysis_lite_qwen2b_10step_v032_tools_routing_b32r2"
+
+[env.args]
+seed = 20260605
+num_examples = 128
+min_rows = 14
+max_rows = 20
+task_families = "base,tool_routing"
+tools = true
+max_tool_turns = 3
+distractor_columns = true
