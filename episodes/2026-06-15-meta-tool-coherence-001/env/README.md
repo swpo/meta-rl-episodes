@@ -34,6 +34,8 @@ Metrics separate correctness from tool routing and final synthesis:
 
 - `answer_exact`
 - `source_exact`
+- `source_evidence_match`
+- `unsupported_tool_source`
 - `used_tool`
 - `tool_policy_match`
 - `missed_recommended_tool`
@@ -45,3 +47,11 @@ Metrics separate correctness from tool routing and final synthesis:
 
 The first intended probe is a small Qwen 2B tool run with deterministic scoring,
 no sandbox, and no LLM judge.
+
+Version notes:
+
+- `0.1.1` fixed repeated-tool-call accounting by counting attempted assistant
+  tool calls as well as tool response messages.
+- `0.1.2` adds source-evidence consistency: a final answer that claims
+  `"source": "tool"` without an observed tool call loses source credit and gets
+  an explicit `unsupported_tool_source` penalty.

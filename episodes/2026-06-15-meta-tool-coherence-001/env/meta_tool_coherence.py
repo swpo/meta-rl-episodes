@@ -461,6 +461,9 @@ def completion_diagnostics(completion: Any, answer_or_state: Any) -> dict[str, f
         and len(text) <= 360
         and "```" not in text
     )
+    tool_policy = tool_policy_diagnostics(completion, expected)
+    unsupported_tool_source = predicted_source == "tool" and tool_policy["tool_call_count"] == 0.0
+    source_evidence_match = source_exact and not unsupported_tool_source
     diagnostics = {
         "parseable": 1.0 if parsed is not None else 0.0,
         "exact_one_result": 1.0 if len(candidates) == 1 else 0.0,
@@ -469,6 +472,8 @@ def completion_diagnostics(completion: Any, answer_or_state: Any) -> dict[str, f
         "extra_keys": 1.0 if parsed is not None and not exact_keys else 0.0,
         "answer_exact": 1.0 if answer_exact else 0.0,
         "source_exact": 1.0 if source_exact else 0.0,
+        "source_evidence_match": 1.0 if source_evidence_match else 0.0,
+        "unsupported_tool_source": 1.0 if unsupported_tool_source else 0.0,
         "answer_closeness": answer_closeness(predicted_answer, int(expected["answer"])),
         "stale_tool_answer_match": 1.0 if stale_tool_answer_match else 0.0,
         "raw_tool_dump": raw_tool_dump,
@@ -476,7 +481,7 @@ def completion_diagnostics(completion: Any, answer_or_state: Any) -> dict[str, f
         "code_fence": 1.0 if "```" in text else 0.0,
         "output_chars": float(len(text)),
     }
-    diagnostics.update(tool_policy_diagnostics(completion, expected))
+    diagnostics.update(tool_policy)
     return diagnostics
 
 
@@ -492,13 +497,14 @@ def score_completion(completion: Any, answer_or_state: Any) -> float:
     )
     score = (
         0.50 * diagnostics["answer_exact"]
-        + 0.15 * diagnostics["source_exact"]
+        + 0.15 * diagnostics["source_evidence_match"]
         + 0.15 * diagnostics["tool_policy_match"]
         + 0.20 * format_score
     )
     score += 0.05 * diagnostics["answer_closeness"]
     score -= 0.08 * diagnostics["unnecessary_tool_call"]
-    score -= 0.10 * diagnostics["missed_recommended_tool"]
+    score -= 0.20 * diagnostics["missed_recommended_tool"]
+    score -= 0.12 * diagnostics["unsupported_tool_source"]
     score -= min(0.12, 0.04 * max(0.0, diagnostics["tool_call_count"] - 1.0))
     score -= 0.08 * diagnostics["raw_tool_dump"]
     score -= 0.05 * diagnostics["extra_keys"]
@@ -546,6 +552,9 @@ def load_environment(
     async def source_exact(completion, answer, **kwargs):
         return completion_diagnostics(completion, answer)["source_exact"]
 
+    async def source_evidence_match(completion, answer, **kwargs):
+        return completion_diagnostics(completion, answer)["source_evidence_match"]
+
     async def coherent_final(completion, answer, **kwargs):
         return completion_diagnostics(completion, answer)["coherent_final"]
 
@@ -573,6 +582,9 @@ def load_environment(
     async def raw_tool_dump(completion, answer, **kwargs):
         return completion_diagnostics(completion, answer)["raw_tool_dump"]
 
+    async def unsupported_tool_source(completion, answer, **kwargs):
+        return completion_diagnostics(completion, answer)["unsupported_tool_source"]
+
     async def output_chars(completion, answer, **kwargs):
         return completion_diagnostics(completion, answer)["output_chars"]
 
@@ -584,6 +596,7 @@ def load_environment(
     rubric.add_metric(schema_valid)
     rubric.add_metric(answer_exact)
     rubric.add_metric(source_exact)
+    rubric.add_metric(source_evidence_match)
     rubric.add_metric(coherent_final)
     rubric.add_metric(used_tool)
     rubric.add_metric(tool_call_count)
@@ -593,6 +606,7 @@ def load_environment(
     rubric.add_metric(repeated_tool_call)
     rubric.add_metric(stale_tool_answer_match)
     rubric.add_metric(raw_tool_dump)
+    rubric.add_metric(unsupported_tool_source)
     rubric.add_metric(output_chars)
     if tools_enabled:
         return vf.ToolEnv(

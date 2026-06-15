@@ -1,0 +1,22 @@
+# Tool-coherence source-evidence probe for meta-tool-coherence.
+#
+# Expected command:
+# prime train episodes/2026-06-15-meta-tool-coherence-001/configs/qwen2b_10step_tools_v012_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 10
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 1024
+
+[[env]]
+id = "abugoot/meta-tool-coherence@0.1.2"
+name = "meta_tool_coherence_qwen2b_10step_tools_v012_b32r2"
+
+[env.args]
+seed = 20260615
+num_examples = 128
+tools = true
+max_tool_turns = 2

@@ -92,6 +92,19 @@ def test_tool_required_without_tool_loses_policy_credit():
     assert completion_diagnostics(completion(text), ex["answer"])["missed_recommended_tool"] == 1.0
 
 
+def test_tool_source_claim_without_tool_loses_evidence_credit():
+    ex = make_examples(seed=7, num_examples=1, task_families=["lookup_required"])[0]
+    expected = ex["info"]
+    text = f'<result>{{"answer": {expected["answer"]}, "source": "tool"}}</result>'
+    diagnostics = completion_diagnostics(completion(text), ex["answer"])
+    assert diagnostics["source_exact"] == 1.0
+    assert diagnostics["source_evidence_match"] == 0.0
+    assert diagnostics["unsupported_tool_source"] == 1.0
+    assert score_completion(tool_completion("{}", text), ex["answer"]) - score_completion(
+        completion(text), ex["answer"]
+    ) > 0.4
+
+
 def test_prompt_sufficient_correct_without_tool_scores_high():
     ex = make_examples(seed=11, num_examples=1, task_families=["prompt_sufficient"])[0]
     expected = ex["info"]

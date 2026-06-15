@@ -1,0 +1,9 @@
+2026-06-15 14:45:44 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - Initializing ZMQEnvServer to serve meta-tool-coherence (env_args={'seed': 424242, 'num_examples': 128, 'tools': True, 'max_tool_turns': 2}, extra_env_kwargs={'concurrency': 4}, num_workers=1)
+2026-06-15 14:45:44 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer started on tcp://127.0.0.1:49929
+2026-06-15 14:45:44 - verifiers.serve.server.env_router.EnvRouter - INFO - Started worker (id=0, name=meta-tool-coherence-0, address=ipc:///tmp/vf-1ff8a554e564-meta-tool-coherence-0, pid=33778)
+2026-06-15 14:45:54 - verifiers.serve.server.env_router.EnvRouter - INFO - Active tasks: 0 (W0: ?)
+  Server | Lag: min=0ms mean=1ms median=1ms p90=1ms p99=1ms max=1ms (n=99)
+  W0     | no stats yet
+2026-06-15 14:45:57 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-15 14:45:57 - verifiers.serve.server.env_router.EnvRouter - INFO - Router shut down
+2026-06-15 14:45:57 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer shut down

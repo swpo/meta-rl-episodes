@@ -1,6 +1,6 @@
 [project]
 name = "meta-tool-coherence"
-version = "0.1.1"
+version = "0.1.2"
 tags = ["tools", "tool-use", "coherence", "synthetic"]
 license = "Apache-2.0"
 description = "A deterministic environment for studying when cheap tool use helps or hurts final answer coherence."
