@@ -1,0 +1,9 @@
+2026-06-15 14:12:32 - verifiers.utils.env_utils - INFO - Loading environment: meta-tool-coherence
+2026-06-15 14:12:32 - verifiers.utils.env_utils - INFO - Using provided args: seed=20260615, tools=True, num_examples=128, max_tool_turns=2
+2026-06-15 14:12:32 - verifiers.utils.env_utils - INFO - Using default args: task_families=None
+2026-06-15 14:12:32 - verifiers.utils.env_utils - INFO - Successfully loaded environment 'meta-tool-coherence'
+2026-06-15 14:12:32 - verifiers.utils.thread_utils - INFO - Scaled default executor and 0 registered executor(s) ()
+2026-06-15 14:12:32 - verifiers.serve.server.env_worker.EnvWorker - INFO - Initialized worker meta-tool-coherence-0 on ipc:///tmp/vf-3f2b0754c70c-meta-tool-coherence-0
+2026-06-15 14:12:32 - verifiers.serve.server.env_worker.EnvWorker - INFO - Starting worker meta-tool-coherence-0
+2026-06-15 14:12:47 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-15 14:12:47 - verifiers.serve.server.env_worker.EnvWorker - INFO - Shut down worker meta-tool-coherence-0

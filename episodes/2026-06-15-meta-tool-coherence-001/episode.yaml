@@ -1,0 +1,259 @@
+schema_version: 0.1.0
+episode_id: "2026-06-15-meta-tool-coherence-001"
+title: "Tool-use coherence and no-tool policy collapse"
+created_at: "2026-06-15T14:05:00-05:00"
+updated_at: "2026-06-15T14:35:00-05:00"
+agent:
+  name: "Codex"
+  model: "GPT-5"
+  notes: "Tool-routing episode for the meta RL corpus."
+
+research_question: "Can a small model learn when to call a cheap deterministic tool, when to ignore stale or unnecessary tool output, and how to synthesize a final answer?"
+hypotheses:
+  - "Base Qwen 2B may over-call the tool and fail to produce a final result tag."
+  - "RL should reduce repeated tool calls and improve final answer format."
+  - "Auxiliary metrics are needed to detect whether the model learns conditional tool use or collapses to avoiding tools."
+
+environment:
+  kind: "hub"
+  id: "abugoot/meta-tool-coherence"
+  version: "0.1.1"
+  dashboard_url: "https://app.primeintellect.ai/dashboard/environments/abugoot/meta-tool-coherence"
+  local_path: "episodes/2026-06-15-meta-tool-coherence-001/env"
+  entrypoint: "meta_tool_coherence.load_environment"
+  hub:
+    owner: "abugoot"
+    name: "meta-tool-coherence"
+    environment_id: "cio7cu4oa5khi47nyktpekgl"
+    version_id: "wfvqdywwjplpv00aomilt3sl"
+    content_hash: "b37200bf"
+    wheel_sha256: "e33352fd7d22d2ac1d98e7b4c5187b29c15e035d1eca384fd4550476c1c8d9fd"
+    pushed_at: "2026-06-15T19:15:04Z"
+    visibility: "PUBLIC"
+  version_history:
+    - version: "0.1.0"
+      content_hash: "b08cbd4e"
+      notes: "First push; custom repeated-tool metric counted only tool response messages."
+    - version: "0.1.1"
+      content_hash: "b37200bf"
+      notes: "Counts assistant tool-call attempts, making custom tool_call_count match Prime total_tool_calls."
+  env_args:
+    seed: 20260615
+    num_examples: 128
+    tools: true
+    max_tool_turns: 2
+  dataset:
+    name: "synthetic deterministic tool-routing records"
+    split: "generated"
+    source_url: ""
+  prompt_summary: "Single user turn asks for modular arithmetic using a signal that may be hidden in a tool, trusted in the prompt, or contradicted by stale tool output."
+  reward_summary: "Deterministic score combining answer exactness, source exactness, tool-policy match, parseable result format, answer closeness, and penalties for missed/repeated/unnecessary tool use and raw tool dumps."
+  parser_assumptions:
+    - "Use the final <result>...</result> tag when tags exist."
+    - "Accept raw JSON only when it is the whole completion candidate."
+    - "Schema is valid only for exactly answer/source keys with integer answer and source in {tool, prompt}."
+  tools:
+    - name: "lookup_signal"
+      cost_label: "tool-cheap"
+      description: "Deterministic lookup returning a record signal and status."
+  known_risks:
+    - "The current reward gives source credit even when a model claims source='tool' without actually using the tool."
+    - "A no-tool finalization policy can score well on avoid-tool examples and partially on lookup-required examples."
+    - "Step-specific adapters can remain uploading while the step-null final adapter is deployable."
+
+model_plan:
+  default_probe_model: "Qwen/Qwen3.5-2B"
+  capability_probe_models:
+    - "Qwen/Qwen3.5-0.8B"
+    - "Qwen/Qwen3.5-9B"
+  token_budget_notes: "Base over-tooling used about 90 output tokens/eval example. The trained no-tool adapter used about 63-71 output tokens/eval example."
+  expected_cost_notes: "One deterministic tool, no sandbox, no judge. The 10-step Qwen 2B hosted RL run cost about $0.04."
+
+eval_smokes:
+  - eval_id: "local-unit-tests-v011"
+    command: "PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-15-meta-tool-coherence-001/env/test_meta_tool_coherence.py"
+    model: "n/a"
+    max_tokens: 0
+    num_examples: 0
+    rollouts_per_example: 0
+    status: "passed"
+    avg_reward: null
+    avg_input_tokens: null
+    avg_output_tokens: null
+    truncation_rate: null
+    error_rate: 0.0
+    notes: "15 tests passed and 1 optional datasets test skipped locally."
+
+runs:
+  - run_id: "dd7y5e6kzktleo4r29jqu8dz"
+    run_type: "rl"
+    dashboard_url: "https://app.primeintellect.ai/dashboard/training/dd7y5e6kzktleo4r29jqu8dz"
+    config_path: "episodes/2026-06-15-meta-tool-coherence-001/configs/qwen2b_10step_tools_v011_b32r2.toml"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-tool-coherence"
+    env_version: "0.1.1"
+    seed: 20260615
+    status: "completed"
+    max_steps: 10
+    batch_size: 32
+    rollouts_per_example: 2
+    max_tokens: 1024
+    cost_usd: 0.04
+    total_tokens: 454990
+    adapter_id: "nevehofo32ab5zm5f9ws1v77"
+    checkpoints:
+      - step: 5
+        id: "q30p8ns5k38vc1gkqgt9tsfh"
+        status: "READY"
+    key_metrics:
+      step0_reward: 0.11041341145833333
+      step0_parseable: 0.25
+      step0_tool_call_count: 1.34375
+      step0_repeated_tool_call: 0.65625
+      checkpoint_step5_reward: 0.3620324883399259
+      checkpoint_step5_parseable: 0.8125
+      checkpoint_step5_tool_call_count: 0.0
+      final_logged_reward: 0.2705688723824625
+      final_logged_parseable: 0.59375
+      final_logged_answer_exact: 0.0
+      final_logged_tool_call_count: 0.03125
+      final_logged_missed_recommended_tool: 0.21875
+    notes: "RL fixed repeated tool calls and result tags, but converged mostly to a no-tool policy."
+
+evals:
+  - eval_id: "base-train-v010"
+    eval_type: "base-train"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-tool-coherence"
+    env_version: "0.1.0"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-tool-coherence-001/evals/base_tools_seed20260615_qwen2b_n32_v010/evals/meta-tool-coherence--Qwen--Qwen3.5-2B/5d2d3fc4/results.jsonl"
+    avg_reward: 0.096
+    avg_input_tokens: 1024.594
+    avg_output_tokens: 86.969
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.156
+      schema_valid: 0.156
+      answer_exact: 0.062
+      tool_call_count: 0.906
+      repeated_tool_call: 0.0
+  - eval_id: "base-train-v011"
+    eval_type: "base-train"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-tool-coherence"
+    env_version: "0.1.1"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-tool-coherence-001/evals/base_tools_seed20260615_qwen2b_n32_v011/evals/meta-tool-coherence--Qwen--Qwen3.5-2B/c8f46ae2/results.jsonl"
+    avg_reward: 0.083
+    avg_input_tokens: 1043.031
+    avg_output_tokens: 90.406
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.156
+      schema_valid: 0.156
+      answer_exact: 0.062
+      tool_call_count: 1.781
+      tool_policy_match: 0.062
+      repeated_tool_call: 0.844
+      unnecessary_tool_call: 0.531
+  - eval_id: "base-heldout-v011"
+    eval_type: "base-heldout"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-tool-coherence"
+    env_version: "0.1.1"
+    seed: 424242
+    split: "held-out-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-tool-coherence-001/evals/base_tools_seed424242_qwen2b_n32_v011/evals/meta-tool-coherence--Qwen--Qwen3.5-2B/a62641a4/results.jsonl"
+    avg_reward: 0.078
+    avg_input_tokens: 1043.406
+    avg_output_tokens: 90.625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.125
+      schema_valid: 0.125
+      answer_exact: 0.062
+      tool_call_count: 1.812
+      tool_policy_match: 0.062
+      repeated_tool_call: 0.875
+      unnecessary_tool_call: 0.531
+  - eval_id: "trained-train-v011"
+    eval_type: "trained-train"
+    linked_run_id: "dd7y5e6kzktleo4r29jqu8dz"
+    model: "Qwen/Qwen3.5-2B:nevehofo32ab5zm5f9ws1v77"
+    env_id: "abugoot/meta-tool-coherence"
+    env_version: "0.1.1"
+    seed: 20260615
+    split: "train-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-tool-coherence-001/evals/run_dd7y5e6kzktleo4r29jqu8dz/trained_tools_seed20260615_qwen2b_n32_v011/evals/meta-tool-coherence--Qwen--Qwen3.5-2B:nevehofo32ab5zm5f9ws1v77/059af072/results.jsonl"
+    avg_reward: 0.431
+    avg_input_tokens: 491.594
+    avg_output_tokens: 62.969
+    truncation_rate: 0.031
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 1.0
+      schema_valid: 1.0
+      answer_exact: 0.062
+      tool_call_count: 0.0
+      tool_policy_match: 0.594
+      missed_recommended_tool: 0.406
+      repeated_tool_call: 0.0
+  - eval_id: "trained-heldout-v011"
+    eval_type: "trained-heldout"
+    linked_run_id: "dd7y5e6kzktleo4r29jqu8dz"
+    model: "Qwen/Qwen3.5-2B:nevehofo32ab5zm5f9ws1v77"
+    env_id: "abugoot/meta-tool-coherence"
+    env_version: "0.1.1"
+    seed: 424242
+    split: "held-out-seed"
+    max_tokens: 1024
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-15-meta-tool-coherence-001/evals/run_dd7y5e6kzktleo4r29jqu8dz/trained_tools_seed424242_qwen2b_n32_v011/evals/meta-tool-coherence--Qwen--Qwen3.5-2B:nevehofo32ab5zm5f9ws1v77/91f11912/results.jsonl"
+    avg_reward: 0.443
+    avg_input_tokens: 514.625
+    avg_output_tokens: 71.25
+    truncation_rate: 0.031
+    error_rate: 0.0
+    auxiliary_metrics:
+      parseable: 0.969
+      schema_valid: 0.969
+      answer_exact: 0.094
+      tool_call_count: 0.031
+      tool_policy_match: 0.625
+      missed_recommended_tool: 0.375
+      repeated_tool_call: 0.0
+
+conclusion:
+  summary: "The RL run improved aggregate reward and formatting by eliminating tool loops, but it did not learn the intended conditional tool-use policy."
+  strongest_positive_result: "Held-out parseability improved from 0.125 to 0.969 and repeated tool calls dropped from 0.875 to 0.000."
+  strongest_negative_result: "Held-out answer_exact stayed low at 0.094 and required-tool misses rose to 0.375."
+  next_recommended_change: "Patch reward with source-evidence consistency and a stronger missed-tool penalty, then run a matched v0.1.2 comparison."
