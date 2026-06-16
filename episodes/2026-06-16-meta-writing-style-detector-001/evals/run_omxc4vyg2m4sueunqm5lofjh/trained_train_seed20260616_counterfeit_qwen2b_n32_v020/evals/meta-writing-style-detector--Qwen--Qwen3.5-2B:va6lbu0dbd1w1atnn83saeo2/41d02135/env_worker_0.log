@@ -1,0 +1,8 @@
+2026-06-16 15:09:59 - verifiers.utils.env_utils - INFO - Loading environment: meta-writing-style-detector
+2026-06-16 15:09:59 - verifiers.utils.env_utils - INFO - Using provided args: num_examples=128, split=train, book_probability=0.5, difficulty=counterfeit, seed=20260616
+2026-06-16 15:09:59 - verifiers.utils.env_utils - INFO - Successfully loaded environment 'meta-writing-style-detector'
+2026-06-16 15:09:59 - verifiers.utils.thread_utils - INFO - Scaled default executor and 0 registered executor(s) ()
+2026-06-16 15:09:59 - verifiers.serve.server.env_worker.EnvWorker - INFO - Initialized worker meta-writing-style-detector-0 on ipc:///tmp/vf-10236c9a15b4-meta-writing-style-detector-0
+2026-06-16 15:09:59 - verifiers.serve.server.env_worker.EnvWorker - INFO - Starting worker meta-writing-style-detector-0
+2026-06-16 15:10:06 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-16 15:10:06 - verifiers.serve.server.env_worker.EnvWorker - INFO - Shut down worker meta-writing-style-detector-0

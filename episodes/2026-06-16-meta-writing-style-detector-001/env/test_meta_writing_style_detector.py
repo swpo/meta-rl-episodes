@@ -7,6 +7,7 @@ from meta_writing_style_detector import (
     BOOK_TRAIN_SENTENCES,
     completion_diagnostics,
     make_examples,
+    normalize_sentence,
     parse_result,
     score_completion,
 )
@@ -26,6 +27,20 @@ def test_examples_are_deterministic_and_labelled():
 
 def test_train_and_heldout_book_sentences_are_disjoint():
     assert set(BOOK_TRAIN_SENTENCES).isdisjoint(set(BOOK_HELDOUT_SENTENCES))
+
+
+def test_counterfeit_imitation_examples_are_not_exact_book_sentences():
+    examples = make_examples(seed=11, num_examples=32, difficulty="counterfeit", book_probability=0.0)
+    normalized_book = {
+        normalize_sentence(sentence).lower()
+        for sentence in BOOK_TRAIN_SENTENCES + BOOK_HELDOUT_SENTENCES
+    }
+    sentences = [json.loads(example["answer"])["sentence"] for example in examples]
+
+    assert len(set(sentences)) > 8
+    assert all(normalize_sentence(sentence).lower() not in normalized_book for sentence in sentences)
+    assert {json.loads(example["answer"])["task_family"] for example in examples} == {"imitation_counterfeit"}
+    assert any(any(name in sentence for name in ["Alice", "Rabbit", "garden", "door"]) for sentence in sentences)
 
 
 def test_parse_result_from_tag_and_raw_json():

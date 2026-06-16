@@ -88,6 +88,67 @@ MODERN_EXPLANATIONS = [
     "in a way that made the ordinary world feel suddenly negotiable",
 ]
 
+COUNTERFEIT_PHRASE_REPLACEMENTS = [
+    ("very tired", "rather weary"),
+    ("sitting by her sister", "sitting near her cousin"),
+    ("no pictures or conversations", "no riddles or conversations"),
+    ("making a daisy-chain", "making a chain of daisies"),
+    ("very much out of the way", "so very much out of the common way"),
+    ("I shall be late", "I am quite late"),
+    ("never once considering", "without once considering"),
+    ("straight on like a tunnel", "straight ahead like a passage"),
+    ("fell very slowly", "fell quite slowly"),
+    ("too dark to see anything", "too dim to see anything"),
+    ("ORANGE MARMALADE", "LEMON MARMALADE"),
+    ("Would the fall never come to an end?", "Would the falling never come to an end?"),
+    ("right through the earth", "straight through the earth"),
+    ("There was nothing else to do", "There seemed nothing else to do"),
+    ("cats eat bats", "cats eat moths"),
+    ("not a bit hurt", "not in the least hurt"),
+    ("like the wind", "like a gust of wind"),
+    ("doors all round the hall", "doors around the hall"),
+    ("solid glass", "clear glass"),
+    ("beds of bright flowers", "beds of pale flowers"),
+    ("cool fountains", "cold fountains"),
+    ("no use in waiting", "not much use in waiting"),
+    ("wise little Alice", "careful little Alice"),
+    ("not marked \"poison\"", "not labelled \"poison\""),
+    ("shutting up like a telescope", "folding up like a telescope"),
+    ("the garden at once", "the garden directly"),
+    ("rather sharply", "rather severely"),
+    ("very good advice", "excellent advice"),
+    ("little glass box", "tiny glass box"),
+    ("Which way? Which way?", "Which way now? Which way?"),
+    ("Curiouser and curiouser!", "Stranger and stranger!"),
+    ("poor little feet", "poor small feet"),
+    ("pattering of feet", "padding of feet"),
+    ("How queer everything is to-day!", "How odd everything is to-day!"),
+    ("Who in the world am I?", "Who in all the world am I?"),
+    ("capital of Paris", "capital of Spain"),
+    ("very likely it can talk", "quite likely it can answer"),
+]
+
+COUNTERFEIT_SINGLE_WORD_REPLACEMENTS = [
+    ("very", "quite"),
+    ("little", "small"),
+    ("curious", "peculiar"),
+    ("queer", "odd"),
+    ("hastily", "quickly"),
+    ("generally", "usually"),
+    ("presently", "afterwards"),
+    ("suddenly", "all at once"),
+    ("wonder", "suppose"),
+]
+
+COUNTERFEIT_CLAUSE_ENDINGS = [
+    "and she began to wonder what would happen next.",
+    "but she could not quite make out what it meant.",
+    "for everything seemed to be going the wrong way.",
+    "and this made the whole matter more puzzling than before.",
+    "though she was not at all sure that this was the right way to begin.",
+    "while the little room seemed to have changed its mind about her.",
+]
+
 
 def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
@@ -107,7 +168,72 @@ def split_sentences(split: str) -> list[str]:
     raise ValueError("split must be 'train', 'heldout', or 'all'")
 
 
-def make_imitation_sentence(rng: random.Random, difficulty: str = "balanced") -> str:
+def sentence_prefix(sentence: str) -> str:
+    for separator in [",", ";", ":"]:
+        if separator in sentence:
+            prefix = sentence.split(separator, 1)[0].strip()
+            if len(prefix.split()) >= 5:
+                return prefix
+    words = sentence.split()
+    return " ".join(words[: min(12, max(6, len(words) // 2))])
+
+
+def sentence_suffix(sentence: str) -> str:
+    for separator in [";", ":"]:
+        if separator in sentence:
+            suffix = sentence.rsplit(separator, 1)[-1].strip()
+            if len(suffix.split()) >= 5:
+                return suffix
+    words = sentence.split()
+    return " ".join(words[-min(14, max(7, len(words) // 2)) :])
+
+
+def lower_first(text: str) -> str:
+    if not text:
+        return text
+    return text[0].lower() + text[1:]
+
+
+def make_counterfeit_sentence(rng: random.Random, book_sentences: list[str]) -> str:
+    """Make a bookish negative by altering or splicing real source sentences."""
+    if not book_sentences:
+        raise ValueError("book_sentences must not be empty")
+
+    for _ in range(8):
+        source = rng.choice(book_sentences)
+        replacements = [(old, new) for old, new in COUNTERFEIT_PHRASE_REPLACEMENTS if old in source]
+        rng.shuffle(replacements)
+        changed = source
+        for old, new in replacements[: rng.choice([1, 1, 2])]:
+            changed = changed.replace(old, new)
+        if changed != source:
+            return normalize_sentence(changed)
+
+    for _ in range(8):
+        source = rng.choice(book_sentences)
+        replacements = [
+            (old, new)
+            for old, new in COUNTERFEIT_SINGLE_WORD_REPLACEMENTS
+            if re.search(rf"\b{re.escape(old)}\b", source, flags=re.IGNORECASE)
+        ]
+        rng.shuffle(replacements)
+        changed = source
+        for old, new in replacements[: rng.choice([1, 1, 2])]:
+            changed = re.sub(rf"\b{re.escape(old)}\b", new, changed, count=1, flags=re.IGNORECASE)
+        if changed != source:
+            return normalize_sentence(changed)
+
+    source = rng.choice(book_sentences)
+    prefix = sentence_prefix(source).rstrip(".!?")
+    ending = rng.choice(COUNTERFEIT_CLAUSE_ENDINGS)
+    return normalize_sentence(f"{prefix}, {lower_first(ending)}")
+
+
+def make_imitation_sentence(
+    rng: random.Random,
+    difficulty: str = "balanced",
+    book_sentences: list[str] | None = None,
+) -> str:
     subject = rng.choice(IMITATION_SUBJECTS)
     place = rng.choice(IMITATION_PLACES)
     event = rng.choice(IMITATION_EVENTS)
@@ -123,7 +249,9 @@ def make_imitation_sentence(rng: random.Random, difficulty: str = "balanced") ->
         return normalize_sentence(
             f"{opener}, {subject} thought, that {place} had become quite the sort of place where one {event}."
         )
-    raise ValueError("difficulty must be 'easy', 'balanced', or 'near_miss'")
+    if difficulty == "counterfeit":
+        return make_counterfeit_sentence(rng, book_sentences or split_sentences("all"))
+    raise ValueError("difficulty must be 'easy', 'balanced', 'near_miss', or 'counterfeit'")
 
 
 def make_examples(
@@ -140,7 +268,7 @@ def make_examples(
 
     rng = random.Random(seed)
     book_sentences = split_sentences(split)
-    normalized_book = {normalize_sentence(sentence).lower() for sentence in book_sentences}
+    normalized_book = {normalize_sentence(sentence).lower() for sentence in split_sentences("all")}
     examples: list[dict[str, Any]] = []
     for example_idx in range(num_examples):
         label = "book" if rng.random() < book_probability else "imitation"
@@ -148,9 +276,9 @@ def make_examples(
             sentence = rng.choice(book_sentences)
             family = "book_sentence"
         else:
-            sentence = make_imitation_sentence(rng, difficulty=difficulty)
+            sentence = make_imitation_sentence(rng, difficulty=difficulty, book_sentences=book_sentences)
             while normalize_sentence(sentence).lower() in normalized_book:
-                sentence = make_imitation_sentence(rng, difficulty=difficulty)
+                sentence = make_imitation_sentence(rng, difficulty=difficulty, book_sentences=book_sentences)
             family = f"imitation_{difficulty}"
 
         prompt = (
@@ -426,8 +554,10 @@ __all__ = [
     "BOOK_HELDOUT_SENTENCES",
     "BOOK_TRAIN_SENTENCES",
     "completion_diagnostics",
+    "make_counterfeit_sentence",
     "make_examples",
     "make_imitation_sentence",
+    "normalize_sentence",
     "parse_result",
     "score_completion",
 ]

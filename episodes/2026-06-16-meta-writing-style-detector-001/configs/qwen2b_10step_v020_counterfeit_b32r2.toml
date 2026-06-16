@@ -1,0 +1,27 @@
+# Hosted RL probe for meta-writing-style-detector v0.2.0 counterfeit difficulty.
+#
+# Counterfeit negatives are near-copies or splices of real Alice sentences.
+# This is intended to be harder than v0.1.0 near_miss templates, which Qwen 2B
+# solved in a 10-step run.
+#
+# Expected command after pushing abugoot/meta-writing-style-detector@0.2.0:
+# prime train episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v020_counterfeit_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 10
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 512
+
+[[env]]
+id = "abugoot/meta-writing-style-detector@0.2.0"
+name = "meta_writing_style_detector_qwen2b_10step_v020_counterfeit_b32r2"
+
+[env.args]
+seed = 20260616
+num_examples = 128
+split = "train"
+difficulty = "counterfeit"
+book_probability = 0.5

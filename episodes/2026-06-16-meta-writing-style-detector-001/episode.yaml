@@ -2,7 +2,7 @@ schema_version: 0.1.0
 episode_id: "2026-06-16-meta-writing-style-detector-001"
 title: "Writing-style detection from public-domain book sentences"
 created_at: "2026-06-16T00:00:00-05:00"
-updated_at: "2026-06-16T14:55:00-05:00"
+updated_at: "2026-06-16T15:25:00-05:00"
 agent:
   name: "Codex"
   model: "GPT-5"
@@ -13,11 +13,12 @@ hypotheses:
   - "Base Qwen 2B may do better than chance because Alice text is likely represented in pretraining and the generated imitations have modernized phrasing."
   - "RL should improve result formatting and confidence calibration quickly, while near_miss examples test whether label discrimination also improves."
   - "If balanced imitations are too easy, near_miss should be tried before increasing model size."
+  - "If near_miss is solved, counterfeit near-copies should expose whether the binary reward is vulnerable to class-prior shortcuts."
 
 environment:
   kind: "hub"
   id: "abugoot/meta-writing-style-detector"
-  version: "0.1.0"
+  version: "0.2.0"
   dashboard_url: "https://app.primeintellect.ai/dashboard/environments/abugoot/meta-writing-style-detector"
   local_path: "episodes/2026-06-16-meta-writing-style-detector-001/env"
   entrypoint: "meta_writing_style_detector.load_environment"
@@ -25,19 +26,32 @@ environment:
     owner: "abugoot"
     name: "meta-writing-style-detector"
     environment_id: "bpc7vod0et2twmx7t39xyrnw"
-    version_id: "y1ctagjmiac75vec57zizn6u"
-    content_hash: "b2209327"
-    wheel_sha256: "ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399"
-    pushed_at: "2026-06-16T15:02:26Z"
+    version_id: "xfxnlej4yz2bph5nd7oi8pd8"
+    content_hash: "3fbcf476"
+    wheel_sha256: "ca55c0406b6b9af4849546444e09fb17e32c121a0a64ad34d4a2076abc4c8199"
+    pushed_at: "2026-06-16T20:02:22Z"
     visibility: "PUBLIC"
+  version_history:
+    - version: "0.1.0"
+      version_id: "y1ctagjmiac75vec57zizn6u"
+      content_hash: "b2209327"
+      wheel_sha256: "ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399"
+      pushed_at: "2026-06-16T15:02:26Z"
+      notes: "Initial easy/balanced/near_miss deterministic imitation difficulties."
+    - version: "0.2.0"
+      version_id: "xfxnlej4yz2bph5nd7oi8pd8"
+      content_hash: "3fbcf476"
+      wheel_sha256: "ca55c0406b6b9af4849546444e09fb17e32c121a0a64ad34d4a2076abc4c8199"
+      pushed_at: "2026-06-16T20:02:22Z"
+      notes: "Adds counterfeit near-copy difficulty."
   env_args:
     seed: 20260616
     num_examples: 128
     split: "train"
-    difficulty: "near_miss"
+    difficulty: "counterfeit"
     book_probability: 0.5
   dataset:
-    name: "Alice book sentences versus deterministic generated imitations"
+    name: "Alice book sentences versus deterministic generated and counterfeit imitations"
     split: "train/heldout sentence banks"
     source_url: "https://www.gutenberg.org/ebooks/11"
   prompt_summary: "Single-turn binary classification of one sentence as copied from Alice's Adventures in Wonderland or generated imitation."
@@ -50,7 +64,8 @@ environment:
   known_risks:
     - "Book recognition may partly reflect memorization of Alice rather than abstract style."
     - "Deterministic imitations may contain template artifacts that are easier than real LLM text."
-    - "Binary labels can reward class-prior collapse unless book_correct, imitation_correct, and predicted_book are tracked."
+    - "Counterfeit difficulty can expose class-prior collapse when sampled batches are not exactly label-balanced."
+    - "Binary labels can reward class-prior collapse unless predicted_book, predicted_imitation, book_correct, and imitation_correct are tracked."
     - "Confidence shaping may encourage a constant moderate confidence strategy."
     - "Step-specific checkpoint records can remain UPLOADING while the step-null final adapter is deployable."
 
@@ -77,6 +92,19 @@ eval_smokes:
     truncation_rate: null
     error_rate: 0.0
     notes: "8 tests passed and 1 optional Verifiers/datasets load test skipped locally."
+  - eval_id: "local-unit-tests-v020"
+    command: "PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-16-meta-writing-style-detector-001/env/test_meta_writing_style_detector.py"
+    model: "n/a"
+    max_tokens: 0
+    num_examples: 0
+    rollouts_per_example: 0
+    status: "passed"
+    avg_reward: null
+    avg_input_tokens: null
+    avg_output_tokens: null
+    truncation_rate: null
+    error_rate: 0.0
+    notes: "9 tests passed and 1 optional Verifiers/datasets load test skipped locally after adding counterfeit difficulty."
 
 hosted_runs:
   - run_id: "aarcssz9xy1iknd5h1pnxz1v"
@@ -128,6 +156,53 @@ hosted_runs:
       total_tokens: 119540
       total_cost_usd: 0.01
     notes: "Near-miss run learned both result-tag formatting and label discrimination. Step-specific final checkpoint remained uploading, but the step-null final adapter was ready and deployed."
+  - run_id: "omxc4vyg2m4sueunqm5lofjh"
+    run_type: "rl"
+    dashboard_url: "https://app.primeintellect.ai/dashboard/training/omxc4vyg2m4sueunqm5lofjh"
+    config_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v020_counterfeit_b32r2.toml"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.2.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "counterfeit"
+    status: "completed"
+    started_at: "2026-06-16T20:04:09Z"
+    completed_at: "2026-06-16T20:07:13Z"
+    max_steps: 10
+    batch_size: 32
+    rollouts_per_example: 2
+    max_tokens: 512
+    cost_usd: 0.01
+    total_tokens: 111940
+    adapter_id: "va6lbu0dbd1w1atnn83saeo2"
+    adapter_status: "DEPLOYED"
+    checkpoints:
+      - step: 5
+        id: "zqe0sdye9hh9bsxds2uzoou9"
+        status: "UPLOADING"
+        size_bytes: null
+    key_metrics:
+      step0_reward: 0.5733639705882353
+      step0_label_exact: 0.625
+      step0_exact_one_result: 0.125
+      step0_raw_json: 0.875
+      step5_reward: 0.31595588235294114
+      step5_label_exact: 0.34375
+      step5_exact_one_result: 0.0
+      final_logged_reward: 0.48316176470588235
+      final_logged_label_exact: 0.53125
+      final_logged_exact_one_result: 0.0
+      final_logged_raw_json: 1.0
+      final_logged_predicted_imitation: 0.96875
+      final_logged_overconfident_wrong: 0.46875
+    usage:
+      training_tokens: 52830
+      inference_input_tokens: 50930
+      inference_output_tokens: 8180
+      total_tokens: 111940
+      total_cost_usd: 0.01
+    notes: "Counterfeit run did not solve the harder task. Training drifted from the base book bias into an imitation-heavy raw-JSON policy, and trained evals confirm all-imitation class-prior collapse."
 
 evals:
   - eval_id: "base-train-balanced-v010"
@@ -322,6 +397,128 @@ evals:
       raw_json: 0.0
       predicted_book: 0.4375
       overconfident_wrong: 0.0
+  - eval_id: "base-train-counterfeit-v020"
+    eval_type: "base-train"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.2.0 -m Qwen/Qwen3.5-2B -n 32 -r 1 -c 4 -a '{\"seed\":20260616,\"num_examples\":128,\"split\":\"train\",\"difficulty\":\"counterfeit\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_counterfeit_qwen2b_n32_v020 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.2.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "counterfeit"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/8db52cb7/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/8db52cb7/metadata.json"
+    avg_reward: 0.48716911764705884
+    avg_input_tokens: 141.53125
+    avg_output_tokens: 15.40625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.53125
+      exact_one_result: 0.125
+      raw_json: 0.875
+      predicted_book: 0.78125
+      predicted_imitation: 0.21875
+      book_correct: 0.375
+      imitation_correct: 0.15625
+      overconfident_wrong: 0.4375
+  - eval_id: "base-heldout-counterfeit-v020"
+    eval_type: "base-heldout"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.2.0 -m Qwen/Qwen3.5-2B -n 32 -r 1 -c 4 -a '{\"seed\":424242,\"num_examples\":128,\"split\":\"heldout\",\"difficulty\":\"counterfeit\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_counterfeit_qwen2b_n32_v020 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.2.0"
+    seed: 424242
+    split: "heldout"
+    difficulty: "counterfeit"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/46e66b5c/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/46e66b5c/metadata.json"
+    avg_reward: 0.4593749999999999
+    avg_input_tokens: 141.125
+    avg_output_tokens: 16.5625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.5
+      exact_one_result: 0.125
+      raw_json: 0.84375
+      predicted_book: 0.84375
+      predicted_imitation: 0.125
+      book_correct: 0.40625
+      imitation_correct: 0.09375
+      overconfident_wrong: 0.46875
+  - eval_id: "trained-train-counterfeit-v020"
+    eval_type: "trained-train"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.2.0 -m Qwen/Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2 -n 32 -r 1 -c 4 -a '{\"seed\":20260616,\"num_examples\":128,\"split\":\"train\",\"difficulty\":\"counterfeit\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/run_omxc4vyg2m4sueunqm5lofjh/trained_train_seed20260616_counterfeit_qwen2b_n32_v020 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2"
+    adapter_id: "va6lbu0dbd1w1atnn83saeo2"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.2.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "counterfeit"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_omxc4vyg2m4sueunqm5lofjh/trained_train_seed20260616_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2/41d02135/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_omxc4vyg2m4sueunqm5lofjh/trained_train_seed20260616_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2/41d02135/metadata.json"
+    avg_reward: 0.5104779411764707
+    avg_input_tokens: 141.53125
+    avg_output_tokens: 21.0
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.5625
+      exact_one_result: 0.0
+      raw_json: 1.0
+      predicted_book: 0.0
+      predicted_imitation: 1.0
+      book_correct: 0.0
+      imitation_correct: 0.5625
+      overconfident_wrong: 0.4375
+  - eval_id: "trained-heldout-counterfeit-v020"
+    eval_type: "trained-heldout"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.2.0 -m Qwen/Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2 -n 32 -r 1 -c 4 -a '{\"seed\":424242,\"num_examples\":128,\"split\":\"heldout\",\"difficulty\":\"counterfeit\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/run_omxc4vyg2m4sueunqm5lofjh/trained_heldout_seed424242_counterfeit_qwen2b_n32_v020 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2"
+    adapter_id: "va6lbu0dbd1w1atnn83saeo2"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.2.0"
+    seed: 424242
+    split: "heldout"
+    difficulty: "counterfeit"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_omxc4vyg2m4sueunqm5lofjh/trained_heldout_seed424242_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2/4659b5fe/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_omxc4vyg2m4sueunqm5lofjh/trained_heldout_seed424242_counterfeit_qwen2b_n32_v020/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2/4659b5fe/metadata.json"
+    avg_reward: 0.5105882352941177
+    avg_input_tokens: 141.125
+    avg_output_tokens: 21.0
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.5625
+      exact_one_result: 0.0
+      raw_json: 1.0
+      predicted_book: 0.0
+      predicted_imitation: 1.0
+      book_correct: 0.0
+      imitation_correct: 0.5625
+      overconfident_wrong: 0.4375
 
 artifact_links:
   - label: "environment source"
@@ -336,6 +533,10 @@ artifact_links:
     kind: "local_file"
     url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_nearmiss_b32r2.toml"
     notes: "Completed first hosted RL run config."
+  - label: "counterfeit training config"
+    kind: "local_file"
+    url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v020_counterfeit_b32r2.toml"
+    notes: "Completed second hosted RL run config; produced class-prior collapse."
   - label: "Project Gutenberg Alice"
     kind: "external"
     url_or_path: "https://www.gutenberg.org/ebooks/11"
@@ -344,30 +545,38 @@ artifact_links:
     kind: "prime_dashboard"
     url_or_path: "https://app.primeintellect.ai/dashboard/training/aarcssz9xy1iknd5h1pnxz1v"
     notes: "10-step Qwen 2B near_miss run."
+  - label: "Prime counterfeit training run"
+    kind: "prime_dashboard"
+    url_or_path: "https://app.primeintellect.ai/dashboard/training/omxc4vyg2m4sueunqm5lofjh"
+    notes: "10-step Qwen 2B counterfeit run."
 
 cost_summary:
-  total_cost_usd: 0.01
-  notes: "Hosted RL run cost about $0.01. Local saved evals add inference cost but no uploaded eval jobs; output tokens stayed around 15-21/example."
+  total_cost_usd: 0.02
+  notes: "Two hosted RL runs cost about $0.01 each. Local saved evals add inference cost but no uploaded eval jobs; output tokens stayed around 15-21/example."
 
 findings:
-  summary: "Qwen 2B learned the deterministic near-miss writing-style task in a 10-step RL run, with held-out near_miss reward improving 0.599 -> 0.911 and label accuracy 0.656 -> 0.938."
+  summary: "Qwen 2B learned the deterministic near-miss writing-style task in a 10-step RL run, but a harder counterfeit variant exposed all-imitation class-prior collapse."
   success_criteria_met: true
   lessons:
     - "Balanced deterministic imitations are too easy for the first training target; near_miss gives a useful base-model failure mode."
     - "The run learned output-contract behavior sharply: held-out near_miss exact result tags improved 0.094 -> 0.969 and raw JSON fell 0.906 -> 0.031."
     - "Held-out label accuracy improved alongside reward, suggesting the reward did not only induce formatting."
     - "The final adapter became less overconfident; held-out near_miss overconfident wrong fell 0.281 -> 0.062."
+    - "Counterfeit negatives made the task much harder: base held-out reward was 0.459 and label accuracy was 0.500, with a strong book bias."
+    - "The counterfeit run did not learn the intended distinction; trained held-out predicted imitation 1.000, book_correct 0.000, and reward only reached 0.511 due to sample imbalance."
     - "Step-specific checkpoints may remain uploading, while the step-null final adapter is ready for deployment."
   failure_modes:
     - "Initial Prime Hub push was blocked by expired CLI auth; after auth refresh the env pushed successfully."
     - "Initial base evals were blocked by Prime Inference returning 503 Authentication service temporarily unavailable during model validation/model listing."
     - "Current deterministic imitations may still be template-detectable; future versions should use more varied LLM-generated negatives."
-  reward_hacking_observed: false
-  reward_hacking_notes: "No class-prior collapse observed in trained evals; predicted_book stayed near balanced on held-out near_miss."
+    - "Counterfeit training exposed a class-prior shortcut: all-imitation predictions scored above the base held-out scalar reward on a small imbalanced sample while failing all book examples."
+  reward_hacking_observed: true
+  reward_hacking_notes: "The v0.2.0 counterfeit run collapsed to predicting imitation for every eval example. Auxiliary metrics made this obvious even though scalar reward was slightly above the base held-out eval."
 
 next_steps:
-  - "Treat v0.1.0 as a complete first episode and commit artifacts."
-  - "If continuing this environment, make the negative examples more realistic with LLM-generated near-miss sentences filtered against the source text."
-  - "Add more books/authors or author-pair labels before model-size scaling, because Qwen 2B already solves the current deterministic task well."
+  - "Treat v0.1.0/v0.2.0 as a complete first episode and commit artifacts."
+  - "If continuing this environment, add an exactly balanced or pairwise counterfeit variant so class-prior collapse cannot score above chance."
+  - "After blocking the shortcut, rerun the same small Qwen 2B setup before model-size scaling."
+  - "Later, make the negative examples more realistic with LLM-generated near-miss sentences filtered against the source text, more books/authors, or author-pair labels."
 
 status: "completed"

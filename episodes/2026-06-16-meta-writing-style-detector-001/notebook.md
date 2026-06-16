@@ -13,7 +13,7 @@ vocabulary before spending tokens on larger generated datasets.
 ## Environment
 
 - Env: `abugoot/meta-writing-style-detector`
-- Prime version: `0.1.0`
+- Prime version: `0.2.0`
 - Prime Hub: https://app.primeintellect.ai/dashboard/environments/abugoot/meta-writing-style-detector
 - Source text: Project Gutenberg *Alice's Adventures in Wonderland*
 - Local path: `episodes/2026-06-16-meta-writing-style-detector-001/env`
@@ -30,8 +30,8 @@ Prompts present a single sentence and ask the model to return:
 ```
 
 The first train/held-out split uses disjoint book-sentence banks. Imitations
-are deterministic local templates in three difficulties: `easy`, `balanced`,
-and `near_miss`.
+are deterministic local templates in four difficulties: `easy`, `balanced`,
+`near_miss`, and `counterfeit`.
 
 ## Hypotheses
 
@@ -52,7 +52,8 @@ PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-16-meta-writing-styl
 
 Result:
 
-- `8 passed, 1 skipped`.
+- v0.1.0: `8 passed, 1 skipped`.
+- v0.2.0: `9 passed, 1 skipped`.
 - The skipped test is the optional Verifiers/datasets load check when those
   dependencies are not available in the active test environment.
 
@@ -67,6 +68,14 @@ Prime push:
 - Version id used by hosted training: `y1ctagjmiac75vec57zizn6u`.
 - Content hash: `b2209327`.
 - Wheel SHA: `ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399`.
+
+Counterfeit difficulty push:
+
+- `prime env push --visibility PUBLIC --plain`
+- Push succeeded as `abugoot/meta-writing-style-detector@0.2.0`.
+- Version id used by hosted training: `xfxnlej4yz2bph5nd7oi8pd8`.
+- Content hash: `3fbcf476`.
+- Wheel SHA: `ca55c0406b6b9af4849546444e09fb17e32c121a0a64ad34d4a2076abc4c8199`.
 
 ## Base Evals
 
@@ -150,19 +159,98 @@ policy: exact result tags moved from `0.094` to `0.969`, and raw JSON dropped
 from `0.906` to `0.031`. The balanced held-out regression check improved from
 reward `0.829` and label `0.906` to reward `0.981` and label `1.000`.
 
+## v0.2 Counterfeit Difficulty
+
+The v0.1 `near_miss` task was solved too well, so v0.2.0 adds a
+`counterfeit` difficulty. Counterfeit negatives are local, deterministic
+near-copies of real Alice sentences: small substitutions, clause endings, or
+prefix/suffix splices that are filtered against the source text so they are not
+exact book sentences. Example negatives from a local sample:
+
+- `Alice was beginning to get very tired of sitting near her cousin on the bank, and of having nothing to do.`
+- `Presently she began again. I wonder if I shall fall straight through the earth!`
+- `But do cats eat moths, I wonder? And here Alice began to get rather sleepy.`
+
+Base evals on the harder version:
+
+| Eval | Model | Seed | Split | Reward | Label | Exact Tag | Raw JSON | Pred Book | Pred Imitation | Overconf Wrong |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| base-train-counterfeit-v020 | `Qwen/Qwen3.5-2B` | `20260616` | train | `0.487` | `0.531` | `0.125` | `0.875` | `0.781` | `0.219` | `0.438` |
+| base-heldout-counterfeit-v020 | `Qwen/Qwen3.5-2B` | `424242` | heldout | `0.459` | `0.500` | `0.125` | `0.844` | `0.844` | `0.125` | `0.469` |
+
+The harder task moved the base model close to chance and exposed a strong
+`book` bias. That made it a better target for a second 10-step run.
+
+Config:
+
+```text
+episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v020_counterfeit_b32r2.toml
+```
+
+| Run | Model | Steps | Batch / Rollouts | Max Tokens | Status | Cost | Adapter | Reward Read |
+| --- | --- | ---: | --- | ---: | --- | ---: | --- | --- |
+| `omxc4vyg2m4sueunqm5lofjh` | `Qwen/Qwen3.5-2B` | 10 | 32 / 2 | 512 | completed | `$0.01` | `va6lbu0dbd1w1atnn83saeo2` | step 0 `0.573`, step 5 `0.316`, step 9 `0.483` |
+
+Usage:
+
+- Training: `52.83K` tokens, `$0.0081`.
+- Inference input: `50.93K` tokens, `$0.0025`.
+- Inference output: `8.18K` tokens, `$0.0012`.
+- Total: `111.94K` tokens, about `$0.01`.
+
+Training trace:
+
+| Step | Reward | Label | Exact Tag | Schema | Raw JSON | Pred Book | Pred Imitation | Overconf Wrong | Tokens |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | `0.573` | `0.625` | `0.125` | `1.000` | `0.875` | `0.625` | `0.375` | `0.344` | `5.2K` |
+| 1 | `0.476` | `0.500` | `0.094` | `1.000` | `0.906` | `0.750` | `0.250` | `0.375` | `5.1K` |
+| 2 | `0.448` | `0.469` | `0.219` | `0.969` | `0.781` | `0.781` | `0.188` | `0.500` | `5.1K` |
+| 3 | `0.485` | `0.531` | `0.062` | `0.906` | `0.844` | `0.219` | `0.688` | `0.375` | `5.2K` |
+| 4 | `0.320` | `0.344` | `0.000` | `0.844` | `0.844` | `0.000` | `0.844` | `0.469` | `5.1K` |
+| 5 | `0.316` | `0.344` | `0.000` | `0.812` | `0.812` | `0.031` | `0.781` | `0.469` | `5.1K` |
+| 6 | `0.372` | `0.406` | `0.000` | `0.844` | `0.875` | `0.000` | `0.844` | `0.469` | `6.3K` |
+| 7 | `0.380` | `0.406` | `0.000` | `1.000` | `1.000` | `0.031` | `0.969` | `0.562` | `5.3K` |
+| 8 | `0.374` | `0.406` | `0.000` | `1.000` | `1.000` | `0.031` | `0.969` | `0.594` | `5.2K` |
+| 9 | `0.483` | `0.531` | `0.000` | `1.000` | `1.000` | `0.031` | `0.969` | `0.469` | `5.2K` |
+
+The second run did not solve the harder task. Instead, RL moved from the base
+model's `book` bias into an all-imitation raw-JSON policy. The final adapter was
+ready and deployed, but the step-specific checkpoint stayed `UPLOADING`.
+
+Trained evals:
+
+| Eval | Model | Seed | Split | Reward | Label | Exact Tag | Raw JSON | Pred Book | Pred Imitation | Book Correct | Imitation Correct |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| trained-train-counterfeit-v020 | `Qwen/Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2` | `20260616` | train | `0.510` | `0.562` | `0.000` | `1.000` | `0.000` | `1.000` | `0.000` | `0.562` |
+| trained-heldout-counterfeit-v020 | `Qwen/Qwen3.5-2B:va6lbu0dbd1w1atnn83saeo2` | `424242` | heldout | `0.511` | `0.562` | `0.000` | `1.000` | `0.000` | `1.000` | `0.000` | `0.562` |
+
+The apparent reward improvement over the held-out base eval is not a real task
+solution. The 32-example held-out sample has more imitations than book
+sentences, and the trained policy predicts imitation for every example. This is
+a clean class-prior shortcut, useful for the meta-learning corpus because the
+auxiliary metrics reveal the failure while scalar reward alone is ambiguous.
+
 ## Observations
 
-This is a useful first writing-style episode because the run is cheap, the base
-model is imperfect on the harder setting, training dynamics are interpretable,
-and held-out eval confirms transfer. It also cleanly separates two learning
-channels: style/label discrimination and output-contract learning. Both improve,
-but the format improvement is the sharpest signal in the trace.
+This is a useful first writing-style episode because the runs are cheap, the
+base model is imperfect on harder settings, training dynamics are interpretable,
+and held-out evals separate real transfer from shallow reward improvement. The
+v0.1 near-miss run cleanly separates two learning channels: style/label
+discrimination and output-contract learning. Both improve, but the format
+improvement is the sharpest signal in the trace.
 
 The final trained model became less overconfident. Mean confidence on held-out
 near-miss fell from `0.867` to `0.709`, while overconfident wrong predictions
 fell from `0.281` to `0.062`. That appears healthy here, though the model also
 has many underconfident correct predictions; confidence calibration is worth
 tracking in later style tasks.
+
+The v0.2 counterfeit run shows the opposite lesson: making negatives more
+realistic exposed a reward/dataset vulnerability. The model did not learn the
+harder distinction; it learned a constant imitation policy that looked mildly
+better on a small, imbalanced held-out sample. This argues for exactly balanced
+training/eval batches or a pairwise variant where each prompt contains one real
+sentence and one counterfeit sentence.
 
 ## Failure Modes To Watch
 
@@ -171,7 +259,8 @@ tracking in later style tasks.
 - Base models may know exact Alice sentences from pretraining, making `book`
   recognition easier than the intended style task.
 - Binary label reward can improve through class-prior collapse; track
-  `predicted_book`, `book_correct`, and `imitation_correct`.
+  `predicted_book`, `predicted_imitation`, `book_correct`, and
+  `imitation_correct`.
 - Confidence shaping may be gamed by outputting a constant moderate confidence.
 - Prime Inference availability can block evals even after env push succeeds;
   verify `prime inference models --plain` before retrying evals.
@@ -180,9 +269,12 @@ tracking in later style tasks.
 
 ## Next Steps
 
-1. Treat v0.1.0 as a complete first episode and commit the run/eval artifacts.
-2. If continuing this environment, make the imitation source more realistic:
-   add LLM-generated near-miss sentences, more books/authors, or author-pair
-   labels.
-3. For a second training run, target a harder dataset before model-size scaling;
-   this 10-step Qwen 2B run already solves the current deterministic task well.
+1. Treat v0.1.0/v0.2.0 as a complete first episode and commit the run/eval
+   artifacts.
+2. If continuing this environment, add an exactly balanced or pairwise
+   counterfeit variant so class-prior collapse cannot score above chance.
+3. After blocking the shortcut, rerun the same small Qwen 2B setup before
+   model-size scaling.
+4. Later, make the imitation source more realistic with LLM-generated near-miss
+   sentences filtered against the source text, more books/authors, or
+   author-pair labels.

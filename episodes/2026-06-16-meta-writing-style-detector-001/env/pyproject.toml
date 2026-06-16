@@ -1,9 +1,9 @@
 [project]
 name = "meta-writing-style-detector"
-version = "0.1.0"
+version = "0.2.0"
 tags = ["writing-style", "authorship", "classification", "synthetic"]
 license = "Apache-2.0"
-description = "A deterministic environment for classifying public-domain book sentences versus generated imitations."
+description = "A deterministic environment for classifying public-domain book sentences versus generated and counterfeit imitations."
 readme = "README.md"
 dependencies = [
     "verifiers>=0.1.9",
