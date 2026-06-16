@@ -1,0 +1,6 @@
+2026-06-16 14:48:26 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - Initializing ZMQEnvServer to serve meta-writing-style-detector (env_args={'seed': 424242, 'num_examples': 128, 'split': 'heldout', 'difficulty': 'balanced', 'book_probability': 0.5}, extra_env_kwargs={'concurrency': 4}, num_workers=1)
+2026-06-16 14:48:26 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer started on tcp://127.0.0.1:54585
+2026-06-16 14:48:26 - verifiers.serve.server.env_router.EnvRouter - INFO - Started worker (id=0, name=meta-writing-style-detector-0, address=ipc:///tmp/vf-de1629862c31-meta-writing-style-detector-0, pid=23011)
+2026-06-16 14:48:33 - verifiers.utils.process_utils - INFO - Death pipe closed — parent is gone, sending SIGTERM to self
+2026-06-16 14:48:33 - verifiers.serve.server.env_router.EnvRouter - INFO - Router shut down
+2026-06-16 14:48:33 - verifiers.serve.server.env_server.ZMQEnvServer - INFO - ZMQEnvServer shut down

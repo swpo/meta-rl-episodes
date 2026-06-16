@@ -1,0 +1,26 @@
+# First hosted RL probe for meta-writing-style-detector on near_miss difficulty.
+#
+# Balanced difficulty is already easy for Qwen 2B, while near_miss base evals
+# leave room for both label-policy and result-tag-format learning.
+#
+# Expected command:
+# prime train episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_nearmiss_b32r2.toml --yes --plain
+
+model = "Qwen/Qwen3.5-2B"
+max_steps = 10
+batch_size = 32
+rollouts_per_example = 2
+
+[sampling]
+max_tokens = 512
+
+[[env]]
+id = "abugoot/meta-writing-style-detector@0.1.0"
+name = "meta_writing_style_detector_qwen2b_10step_v010_nearmiss_b32r2"
+
+[env.args]
+seed = 20260616
+num_examples = 128
+split = "train"
+difficulty = "near_miss"
+book_probability = 0.5

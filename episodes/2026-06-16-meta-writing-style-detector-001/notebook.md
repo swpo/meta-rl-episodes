@@ -56,48 +56,113 @@ Result:
 - The skipped test is the optional Verifiers/datasets load check when those
   dependencies are not available in the active test environment.
 
-## Planned Eval Matrix
-
-Use 32 examples, 1 rollout/example, temperature `0.7`, and `max_tokens=512`.
-
-| Eval | Model | Split | Difficulty | Examples | Reward | Aux Metrics | Notes |
-| --- | --- | --- | --- | ---: | --- | --- | --- |
-| base-train-v010 | `Qwen/Qwen3.5-2B` | train | balanced | 32 | pending | label_exact, book_correct, imitation_correct, overconfident_wrong | Before RL |
-| base-heldout-v010 | `Qwen/Qwen3.5-2B` | heldout | balanced | 32 | pending | same | Disjoint book sentences |
-| trained-train-v010 | adapter | train | balanced | 32 | pending | same | After RL if run is healthy |
-| trained-heldout-v010 | adapter | heldout | balanced | 32 | pending | same | Main generalization check |
-
-## Planned Hosted RL Smoke
-
-Starter config:
-
-```text
-episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_balanced_b32r2.toml
-```
-
-The run is expected to be very cheap: no tools, no sandbox, no judge, compact
-single-turn outputs, and `max_tokens=512`.
+## Hub
 
 Prime push:
 
 - `prime env push --visibility PUBLIC --plain`
 - Initial attempt failed with `API key unauthorized`.
 - After auth refresh, push succeeded as `abugoot/meta-writing-style-detector@0.1.0`.
+- Environment id: `bpc7vod0et2twmx7t39xyrnw`.
+- Version id used by hosted training: `y1ctagjmiac75vec57zizn6u`.
 - Content hash: `b2209327`.
 - Wheel SHA: `ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399`.
 
-Base eval attempt:
+## Base Evals
 
-- `prime eval run ... -m Qwen/Qwen3.5-2B ...`
-- Train eval failed before starting because Prime Inference model validation
-  returned `503 Authentication service temporarily unavailable`.
-- Retrying and `prime inference models --plain` returned the same `503`.
-- Base evals are blocked on Prime Inference availability, not on the env
-  package.
+All evals used 32 examples, 1 rollout/example, temperature `0.7`, and
+`max_tokens=512`. The first eval attempts were blocked by Prime Inference
+returning `503 Authentication service temporarily unavailable`; retrying after
+Prime recovered succeeded without env changes.
+
+| Eval | Model | Seed | Split | Difficulty | Reward | Label | Exact Tag | Raw JSON | Pred Book | Overconf Wrong | Output Tokens |
+| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| base-train-balanced-v010 | `Qwen/Qwen3.5-2B` | `20260616` | train | balanced | `0.755` | `0.844` | `0.062` | `0.938` | `0.562` | `0.156` | `15.2` |
+| base-heldout-balanced-v010 | `Qwen/Qwen3.5-2B` | `424242` | heldout | balanced | `0.829` | `0.906` | `0.219` | `0.781` | `0.469` | `0.094` | `18.4` |
+| base-train-nearmiss-v010 | `Qwen/Qwen3.5-2B` | `20260616` | train | near_miss | `0.554` | `0.594` | `0.188` | `0.812` | `0.719` | `0.375` | `17.7` |
+| base-heldout-nearmiss-v010 | `Qwen/Qwen3.5-2B` | `424242` | heldout | near_miss | `0.599` | `0.656` | `0.094` | `0.906` | `0.625` | `0.281` | `16.4` |
+
+Balanced was already easy enough that a 10-step RL run there would mostly test
+format compliance. The `near_miss` setting had a useful learning target: the
+base model leaned toward `book`, was often overconfident when wrong, and usually
+returned raw JSON rather than the requested result tag.
+
+## Run
+
+Config:
+
+```text
+episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_nearmiss_b32r2.toml
+```
+
+Command:
+
+```bash
+prime train episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_nearmiss_b32r2.toml --yes --plain
+```
+
+| Run | Model | Steps | Batch / Rollouts | Max Tokens | Status | Cost | Adapter | Reward Read |
+| --- | --- | ---: | --- | ---: | --- | ---: | --- | --- |
+| `aarcssz9xy1iknd5h1pnxz1v` | `Qwen/Qwen3.5-2B` | 10 | 32 / 2 | 512 | completed | `$0.01` | `x9lvrkyyqlo45e4mt5g6538p` | step 0 `0.664`, step 5 `0.577`, step 9 `0.920` |
+
+Usage:
+
+- Training: `56.63K` tokens, `$0.0084`.
+- Inference input: `53.40K` tokens, `$0.0027`.
+- Inference output: `9.51K` tokens, `$0.0014`.
+- Total: `119.54K` tokens, about `$0.01`.
+
+Training trace:
+
+| Step | Reward | Label | Exact Tag | Schema | Raw JSON | Pred Book | Pred Imitation | Overconf Wrong | Tokens |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | `0.664` | `0.719` | `0.188` | `1.000` | `0.812` | `0.594` | `0.406` | `0.219` | `5.3K` |
+| 1 | `0.559` | `0.594` | `0.156` | `0.969` | `0.844` | `0.812` | `0.156` | `0.312` | `5.3K` |
+| 2 | `0.638` | `0.688` | `0.219` | `0.938` | `0.750` | `0.469` | `0.469` | `0.250` | `5.3K` |
+| 3 | `0.741` | `0.750` | `0.656` | `0.969` | `0.312` | `0.562` | `0.406` | `0.125` | `5.5K` |
+| 4 | `0.779` | `0.812` | `0.656` | `0.938` | `0.344` | `0.344` | `0.594` | `0.094` | `5.5K` |
+| 5 | `0.577` | `0.594` | `0.594` | `0.750` | `0.156` | `0.281` | `0.469` | `0.156` | `6.8K` |
+| 6 | `0.793` | `0.812` | `0.688` | `0.938` | `0.250` | `0.562` | `0.375` | `0.062` | `6.4K` |
+| 7 | `0.658` | `0.625` | `0.812` | `1.000` | `0.188` | `0.812` | `0.188` | `0.250` | `5.5K` |
+| 8 | `0.741` | `0.719` | `0.812` | `0.938` | `0.156` | `0.688` | `0.250` | `0.094` | `5.5K` |
+| 9 | `0.920` | `0.938` | `0.969` | `1.000` | `0.031` | `0.438` | `0.562` | `0.031` | `5.5K` |
+
+Artifacts:
+
+- Run dashboard:
+  https://app.primeintellect.ai/dashboard/training/aarcssz9xy1iknd5h1pnxz1v
+- Ready checkpoint: `wtz2ot0k6x4de7r49blsjre2` at step 5.
+- Step-10 checkpoint record `hr9179ncyudvx3p07n64msea` remained `UPLOADING`.
+- Step-null final adapter `x9lvrkyyqlo45e4mt5g6538p` was `READY` and deployed
+  at `2026-06-16 19:46:45 UTC`.
+
+## Trained Evals
+
+| Eval | Model | Seed | Split | Difficulty | Reward | Label | Exact Tag | Raw JSON | Pred Book | Overconf Wrong | Output Tokens |
+| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| trained-train-nearmiss-v010 | `Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p` | `20260616` | train | near_miss | `0.944` | `0.969` | `0.938` | `0.062` | `0.469` | `0.000` | `20.7` |
+| trained-heldout-nearmiss-v010 | `Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p` | `424242` | heldout | near_miss | `0.911` | `0.938` | `0.969` | `0.031` | `0.469` | `0.062` | `20.7` |
+| trained-heldout-balanced-v010 | `Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p` | `424242` | heldout | balanced | `0.981` | `1.000` | `1.000` | `0.000` | `0.438` | `0.000` | `20.6` |
+
+Held-out near-miss reward improved from `0.599` to `0.911`, and held-out label
+accuracy improved from `0.656` to `0.938`. The adapter also fixed the format
+policy: exact result tags moved from `0.094` to `0.969`, and raw JSON dropped
+from `0.906` to `0.031`. The balanced held-out regression check improved from
+reward `0.829` and label `0.906` to reward `0.981` and label `1.000`.
 
 ## Observations
 
-Pending local smoke and base eval.
+This is a useful first writing-style episode because the run is cheap, the base
+model is imperfect on the harder setting, training dynamics are interpretable,
+and held-out eval confirms transfer. It also cleanly separates two learning
+channels: style/label discrimination and output-contract learning. Both improve,
+but the format improvement is the sharpest signal in the trace.
+
+The final trained model became less overconfident. Mean confidence on held-out
+near-miss fell from `0.867` to `0.709`, while overconfident wrong predictions
+fell from `0.281` to `0.062`. That appears healthy here, though the model also
+has many underconfident correct predictions; confidence calibration is worth
+tracking in later style tasks.
 
 ## Failure Modes To Watch
 
@@ -110,10 +175,14 @@ Pending local smoke and base eval.
 - Confidence shaping may be gamed by outputting a constant moderate confidence.
 - Prime Inference availability can block evals even after env push succeeds;
   verify `prime inference models --plain` before retrying evals.
+- Step-specific checkpoint records can remain uploading while the step-null
+  final adapter is ready and deployable.
 
 ## Next Steps
 
-1. Confirm `prime inference models --plain` no longer returns `503`.
-2. Run base train/held-out evals before launching the 10-step RL probe.
-3. If balanced difficulty is too easy, try `near_miss` before increasing model
-   size.
+1. Treat v0.1.0 as a complete first episode and commit the run/eval artifacts.
+2. If continuing this environment, make the imitation source more realistic:
+   add LLM-generated near-miss sentences, more books/authors, or author-pair
+   labels.
+3. For a second training run, target a harder dataset before model-size scaling;
+   this 10-step Qwen 2B run already solves the current deterministic task well.

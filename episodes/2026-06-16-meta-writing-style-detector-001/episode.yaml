@@ -2,7 +2,7 @@ schema_version: 0.1.0
 episode_id: "2026-06-16-meta-writing-style-detector-001"
 title: "Writing-style detection from public-domain book sentences"
 created_at: "2026-06-16T00:00:00-05:00"
-updated_at: "2026-06-16T10:10:00-05:00"
+updated_at: "2026-06-16T14:55:00-05:00"
 agent:
   name: "Codex"
   model: "GPT-5"
@@ -11,8 +11,8 @@ agent:
 research_question: "Can a small model learn to distinguish public-domain book sentences from generated imitations of similar subject matter?"
 hypotheses:
   - "Base Qwen 2B may do better than chance because Alice text is likely represented in pretraining and the generated imitations have modernized phrasing."
-  - "RL should first improve result formatting and confidence calibration, even if label accuracy changes slowly."
-  - "If balanced imitations are too easy, the near_miss difficulty should be tried before increasing model size."
+  - "RL should improve result formatting and confidence calibration quickly, while near_miss examples test whether label discrimination also improves."
+  - "If balanced imitations are too easy, near_miss should be tried before increasing model size."
 
 environment:
   kind: "hub"
@@ -25,6 +25,7 @@ environment:
     owner: "abugoot"
     name: "meta-writing-style-detector"
     environment_id: "bpc7vod0et2twmx7t39xyrnw"
+    version_id: "y1ctagjmiac75vec57zizn6u"
     content_hash: "b2209327"
     wheel_sha256: "ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399"
     pushed_at: "2026-06-16T15:02:26Z"
@@ -33,7 +34,7 @@ environment:
     seed: 20260616
     num_examples: 128
     split: "train"
-    difficulty: "balanced"
+    difficulty: "near_miss"
     book_probability: 0.5
   dataset:
     name: "Alice book sentences versus deterministic generated imitations"
@@ -51,6 +52,7 @@ environment:
     - "Deterministic imitations may contain template artifacts that are easier than real LLM text."
     - "Binary labels can reward class-prior collapse unless book_correct, imitation_correct, and predicted_book are tracked."
     - "Confidence shaping may encourage a constant moderate confidence strategy."
+    - "Step-specific checkpoint records can remain UPLOADING while the step-null final adapter is deployable."
 
 model_plan:
   default_probe_model: "Qwen/Qwen3.5-2B"
@@ -58,8 +60,8 @@ model_plan:
     - "meta-llama/Llama-3.2-1B-Instruct"
     - "Qwen/Qwen3.5-0.8B"
     - "Qwen/Qwen3.5-9B"
-  token_budget_notes: "Single-turn compact classification; max_tokens 512 should be ample."
-  expected_cost_notes: "No tool, sandbox, or judge costs. A 10-step Qwen 2B probe should be comparable to other cheap no-tool runs."
+  token_budget_notes: "Single-turn compact classification; max_tokens 512 is ample. Base evals used 15-18 output tokens/example; trained evals used about 21."
+  expected_cost_notes: "No tool, sandbox, or judge costs. The completed 10-step Qwen 2B probe cost about $0.01."
 
 eval_smokes:
   - eval_id: "local-unit-tests-v010"
@@ -75,39 +77,297 @@ eval_smokes:
     truncation_rate: null
     error_rate: 0.0
     notes: "8 tests passed and 1 optional Verifiers/datasets load test skipped locally."
-evals: []
-hosted_runs: []
+
+hosted_runs:
+  - run_id: "aarcssz9xy1iknd5h1pnxz1v"
+    run_type: "rl"
+    dashboard_url: "https://app.primeintellect.ai/dashboard/training/aarcssz9xy1iknd5h1pnxz1v"
+    config_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_nearmiss_b32r2.toml"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "near_miss"
+    status: "completed"
+    started_at: "2026-06-16T19:41:17Z"
+    completed_at: "2026-06-16T19:44:23Z"
+    max_steps: 10
+    batch_size: 32
+    rollouts_per_example: 2
+    max_tokens: 512
+    cost_usd: 0.01
+    total_tokens: 119540
+    adapter_id: "x9lvrkyyqlo45e4mt5g6538p"
+    adapter_status: "DEPLOYED"
+    checkpoints:
+      - step: 5
+        id: "wtz2ot0k6x4de7r49blsjre2"
+        status: "READY"
+        size_bytes: 174904272
+      - step: 10
+        id: "hr9179ncyudvx3p07n64msea"
+        status: "UPLOADING"
+    key_metrics:
+      step0_reward: 0.6640073529411764
+      step0_label_exact: 0.71875
+      step0_exact_one_result: 0.1875
+      step0_raw_json: 0.8125
+      step5_reward: 0.5774693214032184
+      step5_label_exact: 0.59375
+      step5_exact_one_result: 0.59375
+      final_logged_reward: 0.9201434059199654
+      final_logged_label_exact: 0.9375
+      final_logged_exact_one_result: 0.96875
+      final_logged_raw_json: 0.03125
+      final_logged_overconfident_wrong: 0.03125
+    usage:
+      training_tokens: 56630
+      inference_input_tokens: 53400
+      inference_output_tokens: 9510
+      total_tokens: 119540
+      total_cost_usd: 0.01
+    notes: "Near-miss run learned both result-tag formatting and label discrimination. Step-specific final checkpoint remained uploading, but the step-null final adapter was ready and deployed."
+
+evals:
+  - eval_id: "base-train-balanced-v010"
+    eval_type: "base-train"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B -n 32 -r 1 -c 4 -a '{\"seed\":20260616,\"num_examples\":128,\"split\":\"train\",\"difficulty\":\"balanced\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "balanced"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/8e243345/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/8e243345/metadata.json"
+    avg_reward: 0.7549632352941174
+    avg_input_tokens: 148.28125
+    avg_output_tokens: 15.15625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.84375
+      exact_one_result: 0.0625
+      raw_json: 0.9375
+      predicted_book: 0.5625
+      overconfident_wrong: 0.15625
+  - eval_id: "base-heldout-balanced-v010"
+    eval_type: "base-heldout"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B -n 32 -r 1 -c 4 -a '{\"seed\":424242,\"num_examples\":128,\"split\":\"heldout\",\"difficulty\":\"balanced\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 424242
+    split: "heldout"
+    difficulty: "balanced"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/3026e1cb/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/3026e1cb/metadata.json"
+    avg_reward: 0.8287499999999998
+    avg_input_tokens: 151.0
+    avg_output_tokens: 18.40625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.90625
+      exact_one_result: 0.21875
+      raw_json: 0.78125
+      predicted_book: 0.46875
+      overconfident_wrong: 0.09375
+  - eval_id: "base-train-nearmiss-v010"
+    eval_type: "base-train"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B -n 32 -r 1 -c 4 -a '{\"seed\":20260616,\"num_examples\":128,\"split\":\"train\",\"difficulty\":\"near_miss\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_nearmiss_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "near_miss"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/17d71f78/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_train_seed20260616_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/17d71f78/metadata.json"
+    avg_reward: 0.5538235294117647
+    avg_input_tokens: 149.1875
+    avg_output_tokens: 17.6875
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.59375
+      exact_one_result: 0.1875
+      raw_json: 0.8125
+      predicted_book: 0.71875
+      overconfident_wrong: 0.375
+  - eval_id: "base-heldout-nearmiss-v010"
+    eval_type: "base-heldout"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B -n 32 -r 1 -c 4 -a '{\"seed\":424242,\"num_examples\":128,\"split\":\"heldout\",\"difficulty\":\"near_miss\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_nearmiss_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 424242
+    split: "heldout"
+    difficulty: "near_miss"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/ae7727d2/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/base_heldout_seed424242_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B/ae7727d2/metadata.json"
+    avg_reward: 0.5994117647058823
+    avg_input_tokens: 149.53125
+    avg_output_tokens: 16.40625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.65625
+      exact_one_result: 0.09375
+      raw_json: 0.90625
+      predicted_book: 0.625
+      overconfident_wrong: 0.28125
+  - eval_id: "trained-train-nearmiss-v010"
+    eval_type: "trained-train"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p -n 32 -r 1 -c 4 -a '{\"seed\":20260616,\"num_examples\":128,\"split\":\"train\",\"difficulty\":\"near_miss\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_train_seed20260616_nearmiss_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p"
+    adapter_id: "x9lvrkyyqlo45e4mt5g6538p"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 20260616
+    split: "train"
+    difficulty: "near_miss"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_train_seed20260616_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p/6a753603/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_train_seed20260616_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p/6a753603/metadata.json"
+    avg_reward: 0.9437904411764707
+    avg_input_tokens: 149.1875
+    avg_output_tokens: 20.71875
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.96875
+      exact_one_result: 0.9375
+      raw_json: 0.0625
+      predicted_book: 0.46875
+      overconfident_wrong: 0.0
+  - eval_id: "trained-heldout-nearmiss-v010"
+    eval_type: "trained-heldout"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p -n 32 -r 1 -c 4 -a '{\"seed\":424242,\"num_examples\":128,\"split\":\"heldout\",\"difficulty\":\"near_miss\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_heldout_seed424242_nearmiss_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p"
+    adapter_id: "x9lvrkyyqlo45e4mt5g6538p"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 424242
+    split: "heldout"
+    difficulty: "near_miss"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_heldout_seed424242_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p/a7fab811/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_heldout_seed424242_nearmiss_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p/a7fab811/metadata.json"
+    avg_reward: 0.9108124999999998
+    avg_input_tokens: 149.53125
+    avg_output_tokens: 20.65625
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 0.9375
+      exact_one_result: 0.96875
+      raw_json: 0.03125
+      predicted_book: 0.46875
+      overconfident_wrong: 0.0625
+  - eval_id: "trained-heldout-balanced-v010"
+    eval_type: "trained-heldout"
+    command: "prime eval run abugoot/meta-writing-style-detector@0.1.0 -m Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p -n 32 -r 1 -c 4 -a '{\"seed\":424242,\"num_examples\":128,\"split\":\"heldout\",\"difficulty\":\"balanced\",\"book_probability\":0.5}' --max-tokens 512 --temperature 0.7 --max-retries 2 --save-results --skip-upload --output-dir episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_heldout_seed424242_balanced_qwen2b_n32_v010 --abbreviated-summary --plain"
+    model: "Qwen/Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p"
+    adapter_id: "x9lvrkyyqlo45e4mt5g6538p"
+    env_id: "abugoot/meta-writing-style-detector"
+    env_version: "0.1.0"
+    seed: 424242
+    split: "heldout"
+    difficulty: "balanced"
+    max_tokens: 512
+    temperature: 0.7
+    num_examples: 32
+    rollouts_per_example: 1
+    status: "completed"
+    output_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_heldout_seed424242_balanced_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p/a808faf3/results.jsonl"
+    metadata_path: "episodes/2026-06-16-meta-writing-style-detector-001/evals/run_aarcssz9xy1iknd5h1pnxz1v/trained_heldout_seed424242_balanced_qwen2b_n32_v010/evals/meta-writing-style-detector--Qwen--Qwen3.5-2B:x9lvrkyyqlo45e4mt5g6538p/a808faf3/metadata.json"
+    avg_reward: 0.9807279411764709
+    avg_input_tokens: 151.0
+    avg_output_tokens: 20.59375
+    truncation_rate: 0.0
+    error_rate: 0.0
+    metrics:
+      label_exact: 1.0
+      exact_one_result: 1.0
+      raw_json: 0.0
+      predicted_book: 0.4375
+      overconfident_wrong: 0.0
+
 artifact_links:
   - label: "environment source"
     kind: "local_file"
     url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/env/meta_writing_style_detector.py"
     notes: "Deterministic generator, parser, reward, diagnostics, and load_environment."
-  - label: "starter config"
+  - label: "balanced starter config"
     kind: "local_file"
     url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_balanced_b32r2.toml"
-    notes: "Planned first hosted RL config after local smoke and Prime push."
+    notes: "Initial planned config; balanced base eval proved too easy for first RL."
+  - label: "near-miss training config"
+    kind: "local_file"
+    url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_nearmiss_b32r2.toml"
+    notes: "Completed first hosted RL run config."
   - label: "Project Gutenberg Alice"
     kind: "external"
     url_or_path: "https://www.gutenberg.org/ebooks/11"
     notes: "Public-domain source for book-derived sentence bank."
+  - label: "Prime training run"
+    kind: "prime_dashboard"
+    url_or_path: "https://app.primeintellect.ai/dashboard/training/aarcssz9xy1iknd5h1pnxz1v"
+    notes: "10-step Qwen 2B near_miss run."
 
 cost_summary:
-  total_cost_usd: 0.0
-  notes: "No hosted runs yet."
+  total_cost_usd: 0.01
+  notes: "Hosted RL run cost about $0.01. Local saved evals add inference cost but no uploaded eval jobs; output tokens stayed around 15-21/example."
 
 findings:
-  summary: "Local v0.1.0 scaffold passes unit tests; hosted evals and RL runs have not started."
-  success_criteria_met: false
-  lessons: []
+  summary: "Qwen 2B learned the deterministic near-miss writing-style task in a 10-step RL run, with held-out near_miss reward improving 0.599 -> 0.911 and label accuracy 0.656 -> 0.938."
+  success_criteria_met: true
+  lessons:
+    - "Balanced deterministic imitations are too easy for the first training target; near_miss gives a useful base-model failure mode."
+    - "The run learned output-contract behavior sharply: held-out near_miss exact result tags improved 0.094 -> 0.969 and raw JSON fell 0.906 -> 0.031."
+    - "Held-out label accuracy improved alongside reward, suggesting the reward did not only induce formatting."
+    - "The final adapter became less overconfident; held-out near_miss overconfident wrong fell 0.281 -> 0.062."
+    - "Step-specific checkpoints may remain uploading, while the step-null final adapter is ready for deployment."
   failure_modes:
     - "Initial Prime Hub push was blocked by expired CLI auth; after auth refresh the env pushed successfully."
-    - "Base evals are blocked by Prime Inference returning 503 Authentication service temporarily unavailable during model validation/model listing."
+    - "Initial base evals were blocked by Prime Inference returning 503 Authentication service temporarily unavailable during model validation/model listing."
+    - "Current deterministic imitations may still be template-detectable; future versions should use more varied LLM-generated negatives."
   reward_hacking_observed: false
-  reward_hacking_notes: ""
+  reward_hacking_notes: "No class-prior collapse observed in trained evals; predicted_book stayed near balanced on held-out near_miss."
 
 next_steps:
-  - "Confirm prime inference models --plain no longer returns 503."
-  - "Run base train and held-out evals before launching the 10-step RL probe."
-  - "If balanced difficulty is too easy, try near_miss before increasing model size."
+  - "Treat v0.1.0 as a complete first episode and commit artifacts."
+  - "If continuing this environment, make the negative examples more realistic with LLM-generated near-miss sentences filtered against the source text."
+  - "Add more books/authors or author-pair labels before model-size scaling, because Qwen 2B already solves the current deterministic task well."
 
-status: "draft"
+status: "completed"
