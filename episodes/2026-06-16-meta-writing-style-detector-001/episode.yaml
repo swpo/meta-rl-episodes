@@ -1,0 +1,104 @@
+schema_version: 0.1.0
+episode_id: "2026-06-16-meta-writing-style-detector-001"
+title: "Writing-style detection from public-domain book sentences"
+created_at: "2026-06-16T00:00:00-05:00"
+updated_at: "2026-06-16T00:30:00-05:00"
+agent:
+  name: "Codex"
+  model: "GPT-5"
+  notes: "Initial writing-style/taste episode for the meta RL corpus."
+
+research_question: "Can a small model learn to distinguish public-domain book sentences from generated imitations of similar subject matter?"
+hypotheses:
+  - "Base Qwen 2B may do better than chance because Alice text is likely represented in pretraining and the generated imitations have modernized phrasing."
+  - "RL should first improve result formatting and confidence calibration, even if label accuracy changes slowly."
+  - "If balanced imitations are too easy, the near_miss difficulty should be tried before increasing model size."
+
+environment:
+  kind: "local"
+  id: "abugoot/meta-writing-style-detector"
+  version: "0.1.0"
+  dashboard_url: ""
+  local_path: "episodes/2026-06-16-meta-writing-style-detector-001/env"
+  entrypoint: "meta_writing_style_detector.load_environment"
+  env_args:
+    seed: 20260616
+    num_examples: 128
+    split: "train"
+    difficulty: "balanced"
+    book_probability: 0.5
+  dataset:
+    name: "Alice book sentences versus deterministic generated imitations"
+    split: "train/heldout sentence banks"
+    source_url: "https://www.gutenberg.org/ebooks/11"
+  prompt_summary: "Single-turn binary classification of one sentence as copied from Alice's Adventures in Wonderland or generated imitation."
+  reward_summary: "Deterministic score combining label exactness, result-tag/schema format, confidence calibration, and penalties for overconfident wrong answers, raw JSON, code fences, and long outputs."
+  parser_assumptions:
+    - "Use the final <result>...</result> tag when tags exist."
+    - "Accept raw JSON only when it is the whole completion candidate, with a format penalty."
+    - "Schema is valid only for exactly label/confidence keys, label in {book, imitation}, and confidence in [0.0, 1.0]."
+  tools: []
+  known_risks:
+    - "Book recognition may partly reflect memorization of Alice rather than abstract style."
+    - "Deterministic imitations may contain template artifacts that are easier than real LLM text."
+    - "Binary labels can reward class-prior collapse unless book_correct, imitation_correct, and predicted_book are tracked."
+    - "Confidence shaping may encourage a constant moderate confidence strategy."
+
+model_plan:
+  default_probe_model: "Qwen/Qwen3.5-2B"
+  capability_probe_models:
+    - "meta-llama/Llama-3.2-1B-Instruct"
+    - "Qwen/Qwen3.5-0.8B"
+    - "Qwen/Qwen3.5-9B"
+  token_budget_notes: "Single-turn compact classification; max_tokens 512 should be ample."
+  expected_cost_notes: "No tool, sandbox, or judge costs. A 10-step Qwen 2B probe should be comparable to other cheap no-tool runs."
+
+eval_smokes:
+  - eval_id: "local-unit-tests-v010"
+    command: "PYTHONDONTWRITEBYTECODE=1 python -m pytest episodes/2026-06-16-meta-writing-style-detector-001/env/test_meta_writing_style_detector.py"
+    model: "n/a"
+    max_tokens: 0
+    num_examples: 0
+    rollouts_per_example: 0
+    status: "passed"
+    avg_reward: null
+    avg_input_tokens: null
+    avg_output_tokens: null
+    truncation_rate: null
+    error_rate: 0.0
+    notes: "8 tests passed and 1 optional Verifiers/datasets load test skipped locally."
+evals: []
+hosted_runs: []
+artifact_links:
+  - label: "environment source"
+    kind: "local_file"
+    url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/env/meta_writing_style_detector.py"
+    notes: "Deterministic generator, parser, reward, diagnostics, and load_environment."
+  - label: "starter config"
+    kind: "local_file"
+    url_or_path: "episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_balanced_b32r2.toml"
+    notes: "Planned first hosted RL config after local smoke and Prime push."
+  - label: "Project Gutenberg Alice"
+    kind: "external"
+    url_or_path: "https://www.gutenberg.org/ebooks/11"
+    notes: "Public-domain source for book-derived sentence bank."
+
+cost_summary:
+  total_cost_usd: 0.0
+  notes: "No hosted runs yet."
+
+findings:
+  summary: "Local v0.1.0 scaffold passes unit tests; hosted evals and RL runs have not started."
+  success_criteria_met: false
+  lessons: []
+  failure_modes:
+    - "Prime Hub push is blocked until CLI auth is refreshed; env wheel build succeeded but upload returned API key unauthorized."
+  reward_hacking_observed: false
+  reward_hacking_notes: ""
+
+next_steps:
+  - "Refresh Prime CLI auth and confirm prime whoami --plain."
+  - "Push the env to Prime as abugoot/meta-writing-style-detector@0.1.0 if tests pass."
+  - "Run base train and held-out evals before launching the 10-step RL probe."
+
+status: "draft"
