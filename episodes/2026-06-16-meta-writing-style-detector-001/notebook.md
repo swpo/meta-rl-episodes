@@ -13,7 +13,8 @@ vocabulary before spending tokens on larger generated datasets.
 ## Environment
 
 - Env: `abugoot/meta-writing-style-detector`
-- Current local version: `0.1.0`
+- Prime version: `0.1.0`
+- Prime Hub: https://app.primeintellect.ai/dashboard/environments/abugoot/meta-writing-style-detector
 - Source text: Project Gutenberg *Alice's Adventures in Wonderland*
 - Local path: `episodes/2026-06-16-meta-writing-style-detector-001/env`
 - Reward signal: deterministic binary label reward plus format and confidence
@@ -77,14 +78,22 @@ episodes/2026-06-16-meta-writing-style-detector-001/configs/qwen2b_10step_v010_b
 The run is expected to be very cheap: no tools, no sandbox, no judge, compact
 single-turn outputs, and `max_tokens=512`.
 
-Prime push attempt:
+Prime push:
 
 - `prime env push --visibility PUBLIC --plain`
-- Wheel build succeeded locally.
-- Upload failed with `API key unauthorized`; `prime whoami --plain` failed with
-  the same auth error.
-- Headless login was started, but authentication did not complete during this
-  turn. Hosted push/evals are blocked on refreshing Prime CLI auth.
+- Initial attempt failed with `API key unauthorized`.
+- After auth refresh, push succeeded as `abugoot/meta-writing-style-detector@0.1.0`.
+- Content hash: `b2209327`.
+- Wheel SHA: `ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399`.
+
+Base eval attempt:
+
+- `prime eval run ... -m Qwen/Qwen3.5-2B ...`
+- Train eval failed before starting because Prime Inference model validation
+  returned `503 Authentication service temporarily unavailable`.
+- Retrying and `prime inference models --plain` returned the same `503`.
+- Base evals are blocked on Prime Inference availability, not on the env
+  package.
 
 ## Observations
 
@@ -99,12 +108,12 @@ Pending local smoke and base eval.
 - Binary label reward can improve through class-prior collapse; track
   `predicted_book`, `book_correct`, and `imitation_correct`.
 - Confidence shaping may be gamed by outputting a constant moderate confidence.
-- Platform auth can block hosted env pushes; verify `prime whoami --plain`
-  before starting the next hosted step.
+- Prime Inference availability can block evals even after env push succeeds;
+  verify `prime inference models --plain` before retrying evals.
 
 ## Next Steps
 
-1. Refresh Prime CLI auth and confirm `prime whoami --plain`.
-2. Push `abugoot/meta-writing-style-detector@0.1.0` to Prime if the smoke is
-   healthy.
-3. Run base train/held-out evals before launching the 10-step RL probe.
+1. Confirm `prime inference models --plain` no longer returns `503`.
+2. Run base train/held-out evals before launching the 10-step RL probe.
+3. If balanced difficulty is too easy, try `near_miss` before increasing model
+   size.

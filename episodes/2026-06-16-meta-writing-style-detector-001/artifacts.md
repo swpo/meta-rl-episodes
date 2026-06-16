@@ -18,9 +18,22 @@
 
 ## Prime Hosted Runs
 
-None yet. A `prime env push --visibility PUBLIC --plain` attempt built the
-wheel successfully, then failed at upload with `API key unauthorized`.
+None yet.
+
+## Prime Environment
+
+| Version | Created | Content Hash | Notes |
+| --- | --- | --- | --- |
+| `0.1.0` | 2026-06-16 15:02 UTC | `b2209327` | Wheel SHA `ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399`. Environment id `bpc7vod0et2twmx7t39xyrnw`. |
 
 ## Local Evals
 
-None yet.
+None yet. Base eval attempts were blocked by Prime Inference returning
+`503 Authentication service temporarily unavailable` during model validation and
+model listing.
+
+## External Links
+
+| Label | URL | Notes |
+| --- | --- | --- |
+| Prime environment | https://app.primeintellect.ai/dashboard/environments/abugoot/meta-writing-style-detector | `abugoot/meta-writing-style-detector@0.1.0` is latest. |

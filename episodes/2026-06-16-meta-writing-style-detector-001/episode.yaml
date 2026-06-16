@@ -2,7 +2,7 @@ schema_version: 0.1.0
 episode_id: "2026-06-16-meta-writing-style-detector-001"
 title: "Writing-style detection from public-domain book sentences"
 created_at: "2026-06-16T00:00:00-05:00"
-updated_at: "2026-06-16T00:30:00-05:00"
+updated_at: "2026-06-16T10:10:00-05:00"
 agent:
   name: "Codex"
   model: "GPT-5"
@@ -15,12 +15,20 @@ hypotheses:
   - "If balanced imitations are too easy, the near_miss difficulty should be tried before increasing model size."
 
 environment:
-  kind: "local"
+  kind: "hub"
   id: "abugoot/meta-writing-style-detector"
   version: "0.1.0"
-  dashboard_url: ""
+  dashboard_url: "https://app.primeintellect.ai/dashboard/environments/abugoot/meta-writing-style-detector"
   local_path: "episodes/2026-06-16-meta-writing-style-detector-001/env"
   entrypoint: "meta_writing_style_detector.load_environment"
+  hub:
+    owner: "abugoot"
+    name: "meta-writing-style-detector"
+    environment_id: "bpc7vod0et2twmx7t39xyrnw"
+    content_hash: "b2209327"
+    wheel_sha256: "ccb5b45560a30f26f144daf2fc0fe7f183491623bdafbf5016ecabe0276a2399"
+    pushed_at: "2026-06-16T15:02:26Z"
+    visibility: "PUBLIC"
   env_args:
     seed: 20260616
     num_examples: 128
@@ -92,13 +100,14 @@ findings:
   success_criteria_met: false
   lessons: []
   failure_modes:
-    - "Prime Hub push is blocked until CLI auth is refreshed; env wheel build succeeded but upload returned API key unauthorized."
+    - "Initial Prime Hub push was blocked by expired CLI auth; after auth refresh the env pushed successfully."
+    - "Base evals are blocked by Prime Inference returning 503 Authentication service temporarily unavailable during model validation/model listing."
   reward_hacking_observed: false
   reward_hacking_notes: ""
 
 next_steps:
-  - "Refresh Prime CLI auth and confirm prime whoami --plain."
-  - "Push the env to Prime as abugoot/meta-writing-style-detector@0.1.0 if tests pass."
+  - "Confirm prime inference models --plain no longer returns 503."
   - "Run base train and held-out evals before launching the 10-step RL probe."
+  - "If balanced difficulty is too easy, try near_miss before increasing model size."
 
 status: "draft"
